@@ -650,7 +650,7 @@ input[type="number"] { font-variant-numeric: tabular-nums; }
 .batch-summary-item .bs-qty { font-family: var(--font-display); font-weight: 800; font-size: 2.1rem; line-height: 1; letter-spacing: -.03em; }
 .batch-summary-item .bs-name { font-size: .98rem; font-weight: 700; margin-top: 3px; }
 
-.kitchen-col-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 14px; }
+.kitchen-col-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px 14px; min-height: 52px; box-sizing: content-box; }
 .kitchen-col-head h2 { font-size: 1.45rem; font-weight: 800; margin: 0; display: flex; align-items: center; gap: 10px; }
 .kitchen-col-head h2 .sub { font-family: var(--font-ui); font-size: .9rem; font-weight: 600; color: var(--muted); letter-spacing: 0; }
 .kitchen-col-head .count-badge { background: var(--ink); color: var(--sun); border-radius: 999px; font-family: var(--font-display); font-weight: 800; font-size: 1.15rem; min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; }
