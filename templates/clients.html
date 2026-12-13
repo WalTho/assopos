@@ -3,10 +3,10 @@
 {% block content %}
 <div class="topbar">
   <h1>Clients</h1>
-  <button class="btn btn-accent" id="btn-new-client">+ Client</button>
+  <button class="btn btn-accent" id="btn-new-client"><svg class="ic "><use href="#i-plus"/></svg>Client</button>
 </div>
 
-<input type="text" id="client-search" class="form-control mb-3" placeholder="Rechercher un client…" aria-label="Rechercher un client" style="max-width:320px;">
+<div class="pos-head"><div class="search"><svg class="ic"><use href="#i-search"/></svg><input type="search" id="client-search" class="form-control" placeholder="Rechercher un client…" aria-label="Rechercher un client" autocomplete="off"></div></div>
 
 <div class="card-soft p-0">
   <table class="table-clean">
@@ -19,7 +19,7 @@
 
 <!-- Modale client -->
 <div class="modal fade" id="clientModal" tabindex="-1">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title" id="clientModalTitle">Nouveau client</h5>
@@ -54,7 +54,7 @@
         <div id="cl-history"></div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-ghost-ink" id="btn-delete-client" style="margin-right:auto;">Supprimer</button>
+        <button class="btn btn-ghost-ink btn-danger-soft" id="btn-delete-client" style="margin-right:auto;"><svg class="ic "><use href="#i-trash"/></svg>Supprimer</button>
         <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Annuler</button>
         <button class="btn btn-accent" id="btn-save-client">Enregistrer</button>
       </div>
@@ -81,7 +81,7 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Fermer</button>
-        <a class="btn btn-accent" id="csm-download-pdf" target="_blank">📄 Ticket PDF</a>
+        <a class="btn btn-accent" id="csm-download-pdf" target="_blank"><svg class="ic "><use href="#i-file"/></svg>Ticket PDF</a>
       </div>
     </div>
   </div>

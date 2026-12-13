@@ -3,14 +3,14 @@
 {% block content %}
 <div class="topbar">
   <h1>Produits &amp; catégories</h1>
-  <div class="d-flex gap-2">
-    <button class="btn btn-ghost-ink" id="btn-new-category">+ Catégorie</button>
-    <button class="btn btn-accent" id="btn-new-product">+ Produit</button>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost-ink" id="btn-new-category"><svg class="ic "><use href="#i-plus"/></svg>Catégorie</button>
+    <button class="btn btn-accent" id="btn-new-product"><svg class="ic "><use href="#i-plus"/></svg>Produit</button>
   </div>
 </div>
 
 <div class="card-soft p-3 mb-4">
-  <h3 class="h6 mb-3">Catégories</h3>
+  <h2>Catégories <span class="section-sub fw-normal" style="font-family:var(--font-ui);font-size:.92rem;">touchez-en une pour la modifier</span></h2>
   <div id="category-list" class="d-flex gap-2 flex-wrap"></div>
 </div>
 
@@ -51,9 +51,9 @@
 
         <div class="mt-2">
           <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-toggle-ingredients">
-            🧾 Option avancée : détailler le coût des ingrédients
+            <svg class="ic "><use href="#i-receipt"/></svg>Option avancée : détailler le coût des ingrédients
           </button>
-          <div id="ingredients-section" style="display:none; background:var(--paper); border-radius:10px;" class="mt-2 p-2">
+          <div id="ingredients-section" style="display:none;" class="mt-2 p-3 ing-box">
             <p class="text-muted small mb-2">
               Pour un plat préparé : listez la quantité et le coût de chaque ingrédient utilisé pour
               UNE portion (ex. 1 saucisse à 0,30€, 80 g de farine à 0,10€). Le prix d'achat ci-dessus
@@ -68,7 +68,7 @@
               <span style="max-width:90px; width:90px;">Coût</span>
             </div>
             <div id="ingredients-list"></div>
-            <button type="button" class="btn btn-ghost-ink btn-sm mt-2" id="btn-add-ingredient">+ Ajouter un ingrédient</button>
+            <button type="button" class="btn btn-ghost-ink btn-sm mt-2" id="btn-add-ingredient"><svg class="ic "><use href="#i-plus"/></svg>Ajouter un ingrédient</button>
             <div class="d-flex justify-content-between small mt-2 pt-2 border-top">
               <span class="text-muted">Total ingrédients</span>
               <strong id="ingredients-total">0.00</strong>
@@ -104,7 +104,7 @@
         <div class="mb-3">
           <label class="form-label">Image du produit <span class="text-muted fw-normal">(affichée en caisse)</span></label>
           <div class="d-flex align-items-center gap-3">
-            <img id="p-image-preview" src="" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:none;">
+            <img id="p-image-preview" src="" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:12px;border:2px solid var(--line-2);display:none;">
             <input type="file" class="form-control" id="p-image-file" accept="image/png,image/jpeg,image/webp,image/gif">
           </div>
           <button type="button" class="btn btn-ghost-ink btn-sm mt-2" id="btn-remove-image" style="display:none;">Retirer l'image</button>
@@ -123,7 +123,7 @@
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-ghost-ink" id="btn-delete-product" style="margin-right:auto;">Supprimer</button>
+        <button class="btn btn-ghost-ink btn-danger-soft" id="btn-delete-product" style="margin-right:auto;"><svg class="ic "><use href="#i-trash"/></svg>Supprimer</button>
         <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Annuler</button>
         <button class="btn btn-accent" id="btn-save-product">Enregistrer</button>
       </div>
@@ -157,12 +157,12 @@
           </div>
           <div class="col-6">
             <label class="form-label">Couleur</label>
-            <input type="color" class="form-control form-control-color w-100" id="c-color" value="#ff5a36">
+            <input type="color" class="form-control form-control-color w-100" id="c-color" value="#eba800">
           </div>
         </div>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-ghost-ink" id="btn-delete-category" style="margin-right:auto;">Supprimer</button>
+        <button class="btn btn-ghost-ink btn-danger-soft" id="btn-delete-category" style="margin-right:auto;"><svg class="ic "><use href="#i-trash"/></svg>Supprimer</button>
         <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Annuler</button>
         <button class="btn btn-accent" id="btn-save-category">Enregistrer</button>
       </div>

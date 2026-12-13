@@ -1,64 +1,74 @@
 {% extends "base.html" %}
 {% block title %}Caisse{% endblock %}
 {% block content %}
-<div id="edit-mode-banner" class="alert alert-warning justify-content-between align-items-center mb-3" style="display:none;">
-  <span>✏️ Modification du ticket en attente n°<strong id="edit-mode-sale-id"></strong></span>
+<div id="edit-mode-banner" class="edit-banner" style="display:none;">
+  <span><svg class="ic"><use href="#i-pencil"/></svg>Modification du ticket en attente n°<strong id="edit-mode-sale-id"></strong></span>
   <a href="{{ url_for('parked_page') }}" class="btn btn-sm btn-ghost-ink">Annuler la modification</a>
 </div>
-<div class="topbar">
+<div class="pos-layout" id="pos-layout">
+  <section aria-label="Produits">
+  <div class="topbar">
   <h1>Caisse</h1>
-  <div class="d-flex gap-2 align-items-center flex-wrap">
-    <button type="button" class="cashier-pill" id="btn-cashier">👤 <span id="cashier-label">Choisir…</span></button>
-    <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-fullscreen" style="display:none;">⛶ Plein écran</button>
-    <div class="d-flex gap-2 flex-wrap" id="category-pills"></div>
+  <div class="pos-tools">
+    <button type="button" class="cashier-pill" id="btn-cashier" aria-label="Choisir qui encaisse"><svg class="ic ic-sm"><use href="#i-user"/></svg><span id="cashier-label">Choisir…</span></button>
+    <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-fullscreen" style="display:none;"><svg class="ic"><use href="#i-expand"/></svg><span>Plein écran</span></button>
   </div>
-</div>
-
-<button type="button" class="cart-fab" id="cart-fab" style="display:none;" aria-label="Voir le ticket en cours">
-  <span><span id="cart-fab-count">0</span> article(s)</span>
-  <strong class="price" id="cart-fab-total">0.00 €</strong>
-  <span class="cart-fab-go">Voir le ticket ↓</span>
-</button>
-
-<div class="row g-3">
-  <div class="col-lg-7 col-xl-8">
-    <input type="text" id="product-search" class="form-control mb-3" placeholder="Rechercher un produit…" aria-label="Rechercher un produit" autocomplete="off">
+  </div>
+    <div class="pos-head">
+      <div class="search">
+        <svg class="ic"><use href="#i-search"/></svg>
+        <input type="search" id="product-search" class="form-control" placeholder="Rechercher un produit…" aria-label="Rechercher un produit" autocomplete="off">
+      </div>
+      <div id="category-pills" role="group" aria-label="Catégories"></div>
+    </div>
     <div class="product-grid" id="product-grid"></div>
-  </div>
+  </section>
 
-  <div class="col-lg-5 col-xl-4">
-    <div class="receipt-panel receipt-sticky" style="min-height: 60vh;">
+  <div class="receipt-sticky" id="receipt-sticky">
+    <section class="receipt-panel" aria-label="Ticket en cours">
       <div class="receipt-header">
-        <strong>Ticket en cours</strong>
-        <button class="btn btn-sm btn-ghost-ink" id="btn-clear-cart">Vider</button>
+        <strong>Ticket en cours <span class="receipt-count" id="cart-count">0</span></strong>
+        <div class="d-flex gap-2">
+          <button class="btn btn-sm btn-ghost-ink" id="btn-clear-cart" aria-label="Vider le ticket"><svg class="ic"><use href="#i-trash"/></svg><span class="lbl">Vider</span></button>
+          <button class="btn btn-sm btn-ghost-ink sheet-close" id="btn-close-sheet" aria-label="Fermer le ticket"><svg class="ic"><use href="#i-chev"/></svg><span class="lbl">Fermer</span></button>
+        </div>
       </div>
       <div class="receipt-items" id="cart-items">
         <div class="receipt-empty" id="cart-empty">
-          <div>🧾</div>
-          Le panier est vide.<br>Touchez un produit pour l'ajouter.
+          <svg class="ic"><use href="#i-receipt"/></svg>
+          <strong>Le ticket est vide</strong>
+          Touchez un produit pour l'ajouter.
         </div>
       </div>
       <div class="receipt-total">
-        <div class="mb-2">
-          <label class="form-label">Client (optionnel)</label>
-          <div class="d-flex gap-2">
+        <div class="mb-3">
+          <label class="form-label mb-1" for="cart-client">Client <span class="text-muted fw-normal">(optionnel)</span></label>
+          <div class="client-row">
             <select class="form-select form-select-sm" id="cart-client" aria-label="Client"><option value="">— Aucun —</option></select>
-            <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-new-client-quick" title="Ajouter un nouveau client">+ Client</button>
+            <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-new-client-quick" title="Ajouter un nouveau client"><svg class="ic"><use href="#i-plus"/></svg>Client</button>
           </div>
         </div>
         <div class="grand"><span>Total</span><span class="price" id="cart-total">0.00 €</span></div>
-        <div class="d-flex gap-2">
-          <button class="btn btn-ghost-ink flex-fill" id="btn-park">Mettre en attente</button>
-          <button class="btn btn-accent flex-fill" id="btn-checkout" disabled>Encaisser</button>
+        <div class="actions">
+          <button class="btn btn-ghost-ink" id="btn-park"><svg class="ic"><use href="#i-clock"/></svg>Mettre en attente</button>
+          <button class="btn btn-accent" id="btn-checkout" disabled>Encaisser</button>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 </div>
+<div class="cart-backdrop" id="cart-backdrop"></div>
+
+<button type="button" class="cart-fab" id="cart-fab" style="display:none;" aria-label="Voir le ticket en cours">
+  <span class="cf-count" id="cart-fab-count">0</span>
+  <span class="cf-label">Voir le ticket</span>
+  <strong class="price" id="cart-fab-total">0.00 €</strong>
+  <svg class="ic"><use href="#i-chev" style="transform-origin:center"/></svg>
+</button>
 
 <!-- Modale encaissement : étape 1 détails, étape 2 confirmation -->
 <div class="modal fade" id="checkoutModal" tabindex="-1">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Encaisser le ticket</h5>
@@ -75,9 +85,16 @@
 
         <!-- Étape 1 : détails du paiement -->
         <div id="checkout-step-1">
-          <div class="mb-3">
-            <label class="form-label">Moyen de paiement</label>
-            <select class="form-select" id="payment-method">
+          <div class="mb-3 has-seg">
+            <label class="form-label" id="pm-label">Moyen de paiement</label>
+            <div class="seg" data-seg-for="payment-method" role="group" aria-labelledby="pm-label">
+              <button type="button" data-value="especes"><svg class="ic "><use href="#i-coin"/></svg>Espèces</button>
+              <button type="button" data-value="carte"><svg class="ic "><use href="#i-card"/></svg>Carte</button>
+              <button type="button" data-value="cheque"><svg class="ic "><use href="#i-note"/></svg>Chèque</button>
+              <button type="button" data-value="virement"><svg class="ic "><use href="#i-out"/></svg>Virement</button>
+              <button type="button" data-value="autre"><svg class="ic "><use href="#i-more"/></svg>Autre</button>
+            </div>
+            <select class="form-select" id="payment-method" tabindex="-1" aria-hidden="true">
               <option value="especes">Espèces</option>
               <option value="carte">Carte bancaire</option>
               <option value="cheque">Chèque</option>
@@ -100,7 +117,7 @@
             <label class="form-label">Réduction (%)</label>
             <div class="d-flex gap-2 align-items-center">
               <input type="range" min="0" max="100" step="5" class="form-range" id="discount-range">
-              <input type="number" min="0" max="100" step="1" class="form-control mono" style="max-width:90px;" id="discount-input">
+              <input type="number" min="0" max="100" step="1" class="form-control mono" style="max-width:90px;" id="discount-input" aria-label="Réduction en pourcentage">
             </div>
             <div class="quick-cash-row">
               <button type="button" data-pct="0">Aucune</button>
@@ -128,7 +145,7 @@
           <p class="text-muted small mb-2">Vérifiez le ticket avant de valider l'encaissement — cette action est définitive.</p>
           <div class="confirm-recap mb-3" id="confirm-items-list"></div>
           <div class="token-reminder-box" id="confirm-tokens-box" style="display:none;">
-            <div class="token-reminder-title">🎟️ Jetons à remettre au client</div>
+            <div class="token-reminder-title"><svg class="ic "><use href="#i-ticket"/></svg>Jetons à remettre au client</div>
             <div id="confirm-tokens-list"></div>
           </div>
           <div class="confirm-recap mb-3">
@@ -143,9 +160,9 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost-ink" data-bs-dismiss="modal" id="btn-cancel-checkout">Annuler</button>
-        <button class="btn btn-ghost-ink" id="btn-back-checkout" style="display:none;">← Retour</button>
-        <button class="btn btn-accent" id="btn-next-checkout">Vérifier le ticket</button>
-        <button class="btn btn-accent" id="btn-confirm-checkout" style="display:none;">✔ Valider l'encaissement</button>
+        <button class="btn btn-ghost-ink" id="btn-back-checkout" style="display:none;"><svg class="ic "><use href="#i-back"/></svg>Retour</button>
+        <button class="btn btn-accent btn-lg" id="btn-next-checkout">Vérifier le ticket</button>
+        <button class="btn btn-accent btn-lg" id="btn-confirm-checkout" style="display:none;"><svg class="ic "><use href="#i-check"/></svg>Valider l'encaissement</button>
       </div>
     </div>
   </div>
@@ -183,16 +200,16 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">Montant libre — <span id="fp-product-name"></span></h5>
+        <h5 class="modal-title">Montant libre · <span id="fp-product-name"></span></h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
         <label class="form-label">Montant</label>
-        <input type="number" step="0.01" min="0" inputmode="decimal" class="form-control form-control-lg mono" id="fp-amount" placeholder="0.00">
+        <input type="number" step="0.01" min="0" inputmode="decimal" class="form-control form-control-lg mono" id="fp-amount" placeholder="0.00" autocomplete="off">
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Annuler</button>
-        <button class="btn btn-accent" id="btn-confirm-free-price">Ajouter au panier</button>
+        <button class="btn btn-accent btn-lg" id="btn-confirm-free-price">Ajouter au ticket</button>
       </div>
     </div>
   </div>
@@ -241,16 +258,21 @@
   <div class="modal-dialog">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">✅ Vente enregistrée</h5>
+        <h5 class="modal-title">Vente enregistrée</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <p>Ticket n°<span id="success-sale-id"></span> — <strong id="success-total"></strong></p>
+        <div class="success-stub">
+          <div class="tick"><svg class="ic "><use href="#i-check"/></svg></div><br>
+          <span class="no">Ticket n°<span id="success-sale-id"></span></span>
+          <div class="big" id="success-total"></div>
+          <div class="big-label">encaissé, merci !</div>
+        </div>
         <div class="token-reminder-box" id="success-tokens-box" style="display:none;">
-          <div class="token-reminder-title">🎟️ Jetons à remettre au client</div>
+          <div class="token-reminder-title"><svg class="ic "><use href="#i-ticket"/></svg>Jetons à remettre au client</div>
           <div id="success-tokens-list"></div>
         </div>
-        <a class="btn btn-ghost-ink mb-3" id="btn-download-pdf" target="_blank">📄 Télécharger le ticket PDF</a>
+        <a class="btn btn-ghost-ink mb-3 w-100" id="btn-download-pdf" target="_blank"><svg class="ic "><use href="#i-file"/></svg>Télécharger le ticket PDF</a>
         <hr>
         <label class="form-label">Envoyer le ticket par e-mail</label>
         <p class="text-muted small mb-2">
@@ -261,11 +283,11 @@
         <div class="d-flex gap-2">
           <input type="email" class="form-control" id="success-email" placeholder="client@exemple.com">
         </div>
-        <a class="btn btn-teal mt-2 d-inline-block" id="btn-mailto" href="#">✉️ Ouvrir dans ma messagerie</a>
+        <a class="btn btn-ghost-ink mt-2 w-100" id="btn-mailto" href="#"><svg class="ic "><use href="#i-mail"/></svg>Ouvrir dans ma messagerie</a>
       </div>
       <div class="modal-footer">
-        <button class="btn btn-ghost-ink" id="btn-cancel-last-sale" style="margin-right:auto;">Annuler cette vente</button>
-        <button class="btn btn-accent" data-bs-dismiss="modal">Nouveau ticket</button>
+        <button class="btn btn-ghost-ink btn-danger-soft" id="btn-cancel-last-sale" style="margin-right:auto;">Annuler cette vente</button>
+        <button class="btn btn-accent btn-lg" data-bs-dismiss="modal">Nouveau ticket</button>
       </div>
     </div>
   </div>

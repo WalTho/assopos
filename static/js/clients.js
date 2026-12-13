@@ -31,7 +31,7 @@ function renderClients() {
   const tbody = document.getElementById("clients-tbody");
   tbody.innerHTML = "";
   if (CLIENTS.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">${document.getElementById("client-search").value ? "Aucun client ne correspond à cette recherche." : "Aucun client pour l'instant — ajoutez-en avec « + Client »."}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">${document.getElementById("client-search").value ? emptyState("search", "Aucun client trouvé", "Essayez un autre nom.", "in-table") : emptyState("users", "Aucun client pour l'instant", "Ajoutez-en avec le bouton « Client ».", "in-table")}</td></tr>`;
     return;
   }
   const catBadges = { staff: '<span class="badge-soft badge-amber">Staff</span>', artiste: '<span class="badge-soft badge-teal">Artiste</span>' };
@@ -47,7 +47,7 @@ function renderClients() {
       <td class="d-none d-lg-table-cell">${c.phone ? escapeHtml(c.phone) : '<span class="text-muted">—</span>'}</td>
       <td class="d-none d-sm-table-cell">${c.nb_achats}</td>
       <td class="price text-end">${formatMoney(c.total_depense, SETTINGS.currency_symbol)}</td>
-      <td class="text-end d-none d-lg-table-cell" aria-hidden="true">✏️</td>
+      <td class="text-end row-go d-none d-lg-table-cell" aria-hidden="true">${ic("pencil", "ic-sm")}</td>
     `;
     tr.onclick = () => openClientModal(c);
     tbody.appendChild(tr);
@@ -105,7 +105,7 @@ function openSaleDetailModal(s) {
 function fillSaleDetail(s) {
   document.getElementById("csm-id").textContent = s.id;
   document.getElementById("csm-items").innerHTML = s.items.map(i =>
-    `<div class="cr-line" style="align-items:flex-start;"><span>${i.qty}× ${escapeHtml(i.name)}${i.note ? `<br><span class="text-muted" style="font-size:0.78rem;">📝 ${escapeHtml(i.note)}</span>` : ""}</span><span>${formatMoney(i.subtotal, SETTINGS.currency_symbol)}</span></div>`
+    `<div class="cr-line" style="align-items:flex-start;"><span>${i.qty}× ${escapeHtml(i.name)}${i.note ? `<span class="cr-note">${escapeHtml(i.note)}</span>` : ""}</span><span>${formatMoney(i.subtotal, SETTINGS.currency_symbol)}</span></div>`
   ).join("");
   document.getElementById("csm-total").textContent = formatMoney(s.total, SETTINGS.currency_symbol);
   document.getElementById("csm-payment").textContent = paymentLabel(s.payment_method);

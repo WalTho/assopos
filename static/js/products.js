@@ -58,7 +58,7 @@ function addIngredientRow(name, quantity, unit, cost) {
     <input type="number" step="0.01" min="0" class="form-control form-control-sm ing-qty" placeholder="Qté" style="max-width:70px;" value="${quantity != null ? quantity : 1}" title="Quantité utilisée pour une portion">
     <input type="text" class="form-control form-control-sm ing-unit" placeholder="unité" style="max-width:70px;" value="${escapeHtml(unit || '')}" title="Unité (pièce, g, cl...)">
     <input type="number" step="0.01" min="0" class="form-control form-control-sm ing-cost" placeholder="0.00 €" style="max-width:90px;" value="${cost}" title="Coût pour cette quantité">
-    <button type="button" class="btn btn-ghost-ink btn-sm ing-remove" title="Retirer">✖</button>
+    <button type="button" class="btn btn-ghost-ink btn-sm ing-remove" title="Retirer l'ingrédient" aria-label="Retirer l'ingrédient">${ic("x")}</button>
   `;
   row.querySelector(".ing-remove").addEventListener("click", () => { row.remove(); updateIngredientsTotal(); });
   row.querySelector(".ing-cost").addEventListener("input", updateIngredientsTotal);
@@ -121,7 +121,7 @@ function renderCategories() {
   const wrap = document.getElementById("category-list");
   wrap.innerHTML = "";
   if (CATEGORIES.length === 0) {
-    wrap.innerHTML = `<span class="text-muted small">Aucune catégorie pour l'instant.</span>`;
+    wrap.innerHTML = `<span class="text-muted">Aucune catégorie pour l'instant — créez-en une avec « Catégorie ».</span>`;
   }
   CATEGORIES.forEach(c => {
     const pill = document.createElement("button");
@@ -136,7 +136,7 @@ function renderProducts() {
   const tbody = document.getElementById("products-tbody");
   tbody.innerHTML = "";
   if (PRODUCTS.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Aucun produit pour l'instant — créez le premier avec « + Produit ».</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-cell">${emptyState("box", "Aucun produit pour l'instant", "Créez le premier avec le bouton « Produit ».", "in-table")}</td></tr>`;
     return;
   }
   PRODUCTS.forEach(p => {
@@ -149,16 +149,16 @@ function renderProducts() {
       <td class="wrap" style="min-width:140px;">
         <div class="d-flex align-items-center gap-2">
           ${p.image_url ? `<img src="${escapeHtml(p.image_url)}" alt="" style="width:32px;height:32px;object-fit:cover;border-radius:6px;">` : ""}
-          <strong>${escapeHtml(p.name)}</strong>
-          ${p.is_event_ticket && p.event_date ? `<span class="badge-soft badge-grey" title="Billet d'évènement">📅 ${escapeHtml(formatEventDate(p.event_date))}</span>` : ""}
+          <div><strong>${escapeHtml(p.name)}</strong>
+          ${p.is_event_ticket && p.event_date ? `<div class="small text-muted" title="Billet d'évènement">${ic("cal", "ic-sm")} ${escapeHtml(formatEventDate(p.event_date))}</div>` : ""}</div>
         </div>
       </td>
       <td class="d-none d-md-table-cell">${p.category_name ? escapeHtml(p.category_name) : '<span class="text-muted">—</span>'}</td>
       <td class="price">${p.is_free_price ? '<span class="badge-soft badge-amber">Prix libre</span>' : formatMoney(p.price, SETTINGS.currency_symbol)}</td>
-      <td class="d-none d-md-table-cell">${margin != null ? `<span class="badge-soft badge-teal">${formatMoney(margin, SETTINGS.currency_symbol)}</span>` : '<span class="text-muted">—</span>'}${p.ingredients && p.ingredients.length ? ` <span title="Coût détaillé par ingrédients (${p.ingredients.length})">🧾</span>` : ""}</td>
+      <td class="d-none d-md-table-cell">${margin != null ? `<span class="badge-soft badge-teal">${formatMoney(margin, SETTINGS.currency_symbol)}</span>` : '<span class="text-muted">—</span>'}${p.ingredients && p.ingredients.length ? ` <span title="Coût détaillé par ingrédients (${p.ingredients.length})">${ic("receipt", "ic-sm")}</span>` : ""}</td>
       <td>${p.stock_enabled ? p.stock_qty : '<span class="text-muted">—</span>'}${p.active ? "" : ' <span class="badge-soft badge-grey d-sm-none">Masqué</span>'}</td>
       <td class="d-none d-sm-table-cell">${p.active ? '<span class="badge-soft badge-teal">Actif</span>' : '<span class="badge-soft badge-grey">Masqué</span>'}</td>
-      <td class="text-end d-none d-lg-table-cell" aria-hidden="true">✏️</td>
+      <td class="text-end row-go d-none d-lg-table-cell" aria-hidden="true">${ic("pencil", "ic-sm")}</td>
     `;
     tr.onclick = () => openProductModal(p);
     tbody.appendChild(tr);

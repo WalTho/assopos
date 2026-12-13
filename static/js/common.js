@@ -24,12 +24,28 @@ async function apiFetch(url, options = {}) {
   return data;
 }
 
+// Icône du sprite SVG défini dans base.html
+function ic(name, cls) {
+  return `<svg class="ic${cls ? " " + cls : ""}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+}
+
+// État vide : icône, titre, aide
+function emptyState(icon, title, hint, extraClass) {
+  return `<div class="empty-state ${extraClass || ""}">${ic(icon)}<strong>${escapeHtml(title)}</strong>${hint ? `<small>${escapeHtml(hint)}</small>` : ""}</div>`;
+}
+
 function showToast(message, type = "ok") {
   const el = document.createElement("div");
-  el.className = "toast-mini" + (type === "error" ? " error" : "");
-  el.textContent = message;
+  const isError = type === "error";
+  el.className = "toast-mini" + (isError ? " error" : "");
+  el.innerHTML = ic(isError ? "warn" : "check");
+  const span = document.createElement("span");
+  span.textContent = message;
+  el.appendChild(span);
+  if (isError) el.setAttribute("role", "alert");
   document.getElementById("toast-container").appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+  setTimeout(() => el.classList.add("leaving"), isError ? 4600 : 3000);
+  setTimeout(() => el.remove(), isError ? 4900 : 3300);
 }
 
 function formatMoney(v, symbol) {
@@ -112,7 +128,8 @@ function setupFullscreenButton(buttonId, settings) {
     btn.style.display = "none";
     return;
   }
-  btn.style.display = "inline-block";
+  btn.style.display = "";
+  btn.style.display = "inline-flex";
   btn.addEventListener("click", () => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().catch(() => {
@@ -123,7 +140,7 @@ function setupFullscreenButton(buttonId, settings) {
     }
   });
   document.addEventListener("fullscreenchange", () => {
-    btn.textContent = document.fullscreenElement ? "⛶ Quitter le plein écran" : "⛶ Plein écran";
+    btn.innerHTML = ic("expand") + `<span>${document.fullscreenElement ? "Quitter le plein écran" : "Plein écran"}</span>`;
   });
 }
 
@@ -167,3 +184,54 @@ document.addEventListener("DOMContentLoaded", () => {
     label.setAttribute("for", field.id);
   });
 });
+
+
+// Choix segmenté lié à un <select> caché (moyen de paiement...)
+function syncSeg(selectId) {
+  const sel = document.getElementById(selectId);
+  document.querySelectorAll(`[data-seg-for="${selectId}"] button`).forEach(b => {
+    b.setAttribute("aria-pressed", String(sel && b.dataset.value === sel.value));
+  });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-seg-for] button");
+  if (!b) return;
+  const id = b.parentElement.dataset.segFor;
+  const sel = document.getElementById(id);
+  sel.value = b.dataset.value;
+  sel.dispatchEvent(new Event("change", { bubbles: true }));
+  syncSeg(id);
+});
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-seg-for]").forEach(el => syncSeg(el.dataset.segFor));
+});
+
+// Menu "Plus" de la barre du bas (téléphone / tablette portrait)
+document.addEventListener("DOMContentLoaded", () => {
+  const btn = document.getElementById("btn-more");
+  const sheet = document.getElementById("more-sheet");
+  const back = document.getElementById("more-backdrop");
+  if (!btn || !sheet) return;
+  const setOpen = (open) => {
+    sheet.hidden = !open; back.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
+  };
+  btn.addEventListener("click", () => setOpen(sheet.hidden));
+  back.addEventListener("click", () => setOpen(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !sheet.hidden) { setOpen(false); btn.focus(); } });
+  const lock = document.getElementById("btn-lock-caisse-mobile");
+  if (lock) lock.addEventListener("click", () => setOpen(false));
+});
+
+// Pastille "En attente" dans la navigation
+async function refreshParkedBadge() {
+  const badges = document.querySelectorAll("[data-parked-count]");
+  if (!badges.length) return;
+  try {
+    const res = await fetch("/api/sales/parked");
+    if (!res.ok) return;
+    const list = await res.json();
+    badges.forEach(b => { b.textContent = list.length; b.hidden = list.length === 0; b.setAttribute("aria-label", `${list.length} ticket(s) en attente`); });
+  } catch (e) { /* silencieux : simple confort */ }
+}
+document.addEventListener("DOMContentLoaded", () => { refreshParkedBadge(); setInterval(refreshParkedBadge, 30000); });

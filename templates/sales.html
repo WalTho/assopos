@@ -5,34 +5,30 @@
   <h1>Ventes</h1>
 </div>
 
-<div class="card-soft p-3 mb-4">
-  <div class="row g-2 align-items-end">
-    <div class="col-auto">
-      <label class="form-label" for="range-start">Du</label>
-      <input type="date" class="form-control" id="range-start">
-    </div>
-    <div class="col-auto">
-      <label class="form-label" for="range-end">Au</label>
-      <input type="date" class="form-control" id="range-end">
-    </div>
-    <div class="col-auto">
-      <label class="form-label" for="status-filter">Statut</label>
-      <select class="form-select" id="status-filter">
-        <option value="">Toutes</option>
-        <option value="completed">Encaissées</option>
-        <option value="cancelled">Annulées</option>
-      </select>
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-accent" id="btn-run">Actualiser</button>
-    </div>
+<div class="card-soft filters">
+  <div class="field">
+    <label class="form-label" for="range-start">Du</label>
+    <input type="date" class="form-control" id="range-start">
   </div>
+  <div class="field">
+    <label class="form-label" for="range-end">Au</label>
+    <input type="date" class="form-control" id="range-end">
+  </div>
+  <div class="field grow">
+    <label class="form-label" for="status-filter">Statut</label>
+    <select class="form-select" id="status-filter">
+      <option value="">Toutes</option>
+      <option value="completed">Encaissées</option>
+      <option value="cancelled">Annulées</option>
+    </select>
+  </div>
+  <button class="btn btn-accent" id="btn-run">Actualiser</button>
 </div>
 
 <div class="card-soft p-0">
-  <table class="table-clean">
+  <table class="table-clean table-sales">
     <thead>
-      <tr><th>N°</th><th>Date</th><th class="d-none d-md-table-cell">Client</th><th class="d-none d-xl-table-cell">Bénévole</th><th class="d-none d-md-table-cell">Articles</th><th class="text-end">Total</th><th class="d-none d-sm-table-cell">Paiement</th><th>Statut</th><th><span class="visually-hidden">Détail</span></th></tr>
+      <tr><th>N°</th><th>Date</th><th class="d-none d-md-table-cell">Client</th><th class="d-none d-xxl-table-cell">Bénévole</th><th class="d-none d-xl-table-cell">Articles</th><th class="text-end">Total</th><th class="d-none d-sm-table-cell">Paiement</th><th>Statut</th><th><span class="visually-hidden">Détail</span></th></tr>
     </thead>
     <tbody id="sales-tbody"></tbody>
   </table>
@@ -40,7 +36,7 @@
 
 <!-- Modale détail / annulation -->
 <div class="modal fade" id="saleModal" tabindex="-1">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Ticket n°<span id="sm-id"></span></h5>
@@ -63,8 +59,8 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Fermer</button>
-        <a class="btn btn-ghost-ink" id="sm-download-pdf" target="_blank">📄 Ticket PDF</a>
-        <button class="btn btn-danger" id="sm-btn-cancel">✖ Annuler cette vente</button>
+        <a class="btn btn-ghost-ink" id="sm-download-pdf" target="_blank"><svg class="ic "><use href="#i-file"/></svg>Ticket PDF</a>
+        <button class="btn btn-danger" id="sm-btn-cancel"><svg class="ic "><use href="#i-x"/></svg>Annuler cette vente</button>
       </div>
     </div>
   </div>
@@ -104,15 +100,15 @@ async function loadSales() {
 }
 
 const statusBadges = {
-  completed: '<span class="badge-soft badge-teal">Encaissée</span>',
-  cancelled: '<span class="badge-soft badge-cancelled">Annulée</span>',
+  completed: `<span class="badge-soft badge-teal">${ic("check", "ic-sm")}Encaissée</span>`,
+  cancelled: `<span class="badge-soft badge-cancelled">${ic("x", "ic-sm")}Annulée</span>`,
 };
 
 function renderSales() {
   const tbody = document.getElementById("sales-tbody");
   tbody.innerHTML = "";
   if (SALES.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">Aucune vente sur cette période — élargissez les dates ou le filtre de statut.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="empty-cell">${emptyState("receipt", "Aucune vente sur cette période", "Élargissez les dates ou le filtre de statut.", "in-table")}</td></tr>`;
     return;
   }
   SALES.forEach(s => {
@@ -122,15 +118,15 @@ function renderSales() {
     tr.tabIndex = 0;
     tr.setAttribute("aria-label", `Ticket ${s.id}, voir le détail`);
     tr.innerHTML = `
-      <td class="mono">#${s.id}</td>
-      <td>${parseApiDate(s.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</td>
-      <td class="d-none d-md-table-cell">${s.client_name ? escapeHtml(s.client_name) : '<span class="text-muted">—</span>'}</td>
-      <td class="d-none d-xl-table-cell">${s.cashier_name ? escapeHtml(s.cashier_name) : '<span class="text-muted">—</span>'}</td>
-      <td class="items-cell small text-muted d-none d-md-table-cell">${escapeHtml(itemsSummary)}</td>
-      <td class="text-end price">${formatMoney(s.total, SETTINGS.currency_symbol)}</td>
-      <td class="d-none d-sm-table-cell">${escapeHtml(paymentLabel(s.payment_method))}</td>
-      <td>${statusBadges[s.status] || s.status}</td>
-      <td class="text-end" aria-hidden="true">👁️</td>
+      <td class="mono c-id">n°${s.id}</td>
+      <td class="c-date">${parseApiDate(s.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</td>
+      <td class="c-client d-none d-md-table-cell">${s.client_name ? escapeHtml(s.client_name) : '<span class="text-muted">—</span>'}</td>
+      <td class="c-cashier d-none d-xxl-table-cell">${s.cashier_name ? escapeHtml(s.cashier_name) : '<span class="text-muted">—</span>'}</td>
+      <td class="items-cell c-items small text-muted d-none d-xl-table-cell">${escapeHtml(itemsSummary)}</td>
+      <td class="text-end price c-total">${formatMoney(s.total, SETTINGS.currency_symbol)}</td>
+      <td class="c-pay d-none d-sm-table-cell">${escapeHtml(paymentLabel(s.payment_method))}</td>
+      <td class="c-status">${statusBadges[s.status] || s.status}</td>
+      <td class="text-end row-go c-go" aria-hidden="true">${ic("chev", "ic-sm")}</td>
     `;
     tr.onclick = () => openSaleModal(s);
     tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSaleModal(s); } });
@@ -143,7 +139,7 @@ function openSaleModal(s) {
   CURRENT = s;
   document.getElementById("sm-id").textContent = s.id;
   document.getElementById("sm-items").innerHTML = s.items.map(i =>
-    `<div class="cr-line" style="align-items:flex-start;"><span>${i.qty}× ${escapeHtml(i.name)}${i.note ? `<br><span class="text-muted" style="font-size:0.78rem;">📝 ${escapeHtml(i.note)}</span>` : ""}</span><span>${formatMoney(i.subtotal, SETTINGS.currency_symbol)}</span></div>`
+    `<div class="cr-line" style="align-items:flex-start;"><span>${i.qty}× ${escapeHtml(i.name)}${i.note ? `<span class="cr-note">${escapeHtml(i.note)}</span>` : ""}</span><span>${formatMoney(i.subtotal, SETTINGS.currency_symbol)}</span></div>`
   ).join("");
   document.getElementById("sm-total").textContent = formatMoney(s.total, SETTINGS.currency_symbol);
   document.getElementById("sm-payment").textContent = paymentLabel(s.payment_method);

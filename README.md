@@ -1,9 +1,66 @@
-# Caisse Asso — Point de vente pour association
+<div align="center">
 
-Application web de point de vente (POS) : boissons, nourriture, places d'évènements,
-suivi client, tickets électroniques par e-mail, encaissement direct ou tickets en
-attente, gestion de stock optionnelle, rapports de vente, export/import complet des
-données. Utilisable depuis n'importe quel navigateur (PC, mobile, tablette).
+# Caisse Asso
+
+**La caisse web pensée pour les associations et les événements.**
+*A touch-friendly point-of-sale web app for associations: till, live kitchen screen, e-mailed receipts and sales reports.*
+
+![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.1-000000?style=flat-square&logo=flask&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=flat-square&logo=sqlite&logoColor=white)
+![Sans abonnement](https://img.shields.io/badge/sans-abonnement-b08d57?style=flat-square)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20me%20a%20coffee-b08d57?style=flat-square&logo=buymeacoffee&logoColor=0a110e)](https://buymeacoffee.com/walto)
+
+<img src="docs/screenshots/01-caisse.png" alt="Écran de caisse" width="900">
+
+</div>
+
+---
+
+## Pourquoi Caisse Asso ?
+
+Une buvette, une soirée, un marché de Noël : il vous faut une caisse simple, que des bénévoles
+prennent en main en deux minutes, sans matériel spécifique ni abonnement. **Caisse Asso tourne dans
+un navigateur** (PC, tablette, téléphone) sur un seul ordinateur qui sert de « serveur » de caisse.
+Vos données restent chez vous, dans un fichier local.
+
+- **Caisse tactile** : touchez les produits, ajoutez une note par article (« sans oignons »), appliquez une réduction, encaissez en deux étapes avec calcul de la monnaie.
+- **Écran cuisine en temps réel** : les commandes arrivent numérotées, vieillissent du blanc au jaune puis au rouge, se marquent « prêtes » en un tap. Vue « à préparer en série » qui cumule les quantités.
+- **Tickets en attente** : mettez une commande de côté, modifiez-la, reprenez-la plus tard.
+- **Tickets électroniques** : PDF envoyé par e-mail au client (SMTP configurable).
+- **Produits et stock** : catégories, images, stock optionnel produit par produit, prix libre, billets d'événement avec date, coût des ingrédients et marge.
+- **Clients** : fiche client, création directe depuis la caisse, historique.
+- **Rapports** : chiffre d'affaires, panier moyen, marge, ventes par jour, part par catégorie, moyens de paiement, produits les plus vendus, heures de pointe, export CSV.
+- **Sauvegardes et export/import** complets des données.
+- **Deux thèmes** (vert encre sombre, graphite chaud), interface responsive et installable sur l'écran d'accueil du téléphone.
+
+## Aperçu
+
+| Cuisine en temps réel | Rapports de vente |
+|:---:|:---:|
+| <img src="docs/screenshots/02-cuisine.png" alt="Écran cuisine" width="440"> | <img src="docs/screenshots/03-rapports.png" alt="Rapports de vente" width="440"> |
+
+<div align="center">
+<img src="docs/screenshots/04-produits.png" alt="Gestion des produits" width="900">
+</div>
+
+> Les captures utilisent les données de démonstration fournies (`seed_demo.py`) : association, clients et e-mails entièrement fictifs.
+
+## Essayer en 2 minutes
+
+```bash
+git clone https://github.com/WalTho/pos_asso.git
+cd pos_asso
+python -m venv venv
+venv\Scripts\activate           # Linux/macOS : source venv/bin/activate
+pip install -r requirements.txt
+python seed_demo.py             # données de démonstration fictives
+python app.py                   # puis ouvrez http://localhost:5000
+```
+
+Le guide complet d'installation, de configuration et d'utilisation suit.
+
+---
 
 ## 1. Installation (à faire une fois, sur l'ordinateur qui fera office de "serveur" de caisse)
 
@@ -153,6 +210,11 @@ vos produits. Activez le suivi du stock uniquement pour les produits concernés
   tel ou tel ticket précis (il n'y a volontairement pas de classement ou de
   statistiques par bénévole dans les Rapports). Le prénom choisi est mémorisé sur
   l'appareil jusqu'au changement suivant.
+- **Billets d'évènement** : dans la fiche produit, cochez « Billet d'évènement » (proposé
+  automatiquement pour une catégorie de type évènement) et renseignez la **date** de
+  l'évènement (heure facultative, heure locale). La date apparaît sur la tuile en caisse,
+  dans la liste des produits, dans le détail de la vente et sur le **ticket PDF**
+  (« Évènement : 20/12/2026 à 20:30 »). Elle est conservée à l'export/import.
 - **Prix libre** : un produit peut être marqué "Prix libre" dans sa fiche (pour un
   concert à prix libre, un don...) — en caisse, taper dessus demande le montant à
   chaque vente au lieu d'utiliser un prix fixe.
@@ -176,6 +238,24 @@ vos produits. Activez le suivi du stock uniquement pour les produits concernés
   immédiatement et à tous les appareils connectés à cette caisse (c'est un réglage
   global, pas propre à chaque appareil).
 
+### Imprimer le ticket sur une imprimante thermique 80 mm
+
+Le ticket PDF (« Ticket PDF » dans le détail d'une vente) est un rouleau de **80 mm de large**,
+dont la hauteur s'adapte au nombre de lignes (une seule page, même pour un long ticket).
+
+1. Dans le pilote de l'imprimante, choisissez le papier **80 mm** (rouleau, hauteur « continue » / « auto »).
+2. Dans la boîte d'impression du lecteur PDF : **Échelle / Taille = 100 % (« Taille réelle »)**, jamais
+   « Ajuster à la page » ni « Réduire » (sinon le texte est déformé et les marges changent).
+3. Marges de l'imprimante : « aucune » ou minimales. Le ticket garde 6 mm de marge intérieure, car la zone
+   réellement imprimable d'un rouleau 80 mm est souvent de 72 mm (4 mm perdus de chaque côté).
+4. Les imprimantes thermiques impriment en noir et blanc : le bandeau jaune sort en gris tramé et le
+   texte reste lisible. Pour un rendu plus net, activez l'option « noir pur / pas de tramage » si le pilote en propose une.
+5. Faites un premier essai sur un petit ticket, puis sur un ticket de 20 lignes avant le service.
+
+Vérification : `python tools/ticket_check.py DOSSIER` génère quatre tickets de test (court, noms très longs,
+billets d'évènement, 40 lignes) ; avec PyMuPDF installé dans un environnement temporaire, il les convertit aussi en PNG
+(203 et 300 dpi) pour les contrôler visuellement.
+
 ## 5. Sécurité et connexion
 
 Par défaut, l'application est en **accès libre** (comme avant) — pratique pour
@@ -188,6 +268,13 @@ de connexion.
   Cuisine uniquement). Un simple mot de passe partagé par rôle — pas de compte
   individuel à créer. Le mot de passe admin fonctionne aussi pour les écrans
   staff.
+- **Changer ou retirer un mot de passe** (Paramètres → 🔒 Sécurité) : il faut saisir le
+  mot de passe admin **actuel**, et chaque nouveau mot de passe est à confirmer (4
+  caractères minimum, le staff doit différer de l'admin). Boutons « Retirer le mot de
+  passe staff » et « Retirer la protection (admin) » (avec confirmation ; retirer l'admin
+  efface aussi le staff et rend l'accès libre). Activer la protection depuis Paramètres
+  vous laisse connecté en admin, donc pas de verrouillage involontaire. Contrôles faits
+  côté serveur (`POST /api/settings/passwords`).
 - **100% hors ligne** : la vérification se fait entièrement en local (mot de
   passe haché en base), sans connexion internet ni service externe.
 - **Session longue durée** : une fois connecté, un appareil reste connecté (pas
@@ -198,6 +285,21 @@ de connexion.
   passe par-dessus l'application — le panier en cours et la session restent
   intacts, il suffit de retaper le mot de passe (staff ou admin) pour reprendre
   exactement où on en était.
+
+### Hors ligne, fuseau horaire, confirmations
+
+- **Aucune requête externe** : Bootstrap 5.3.3 (`static/vendor/bootstrap/`) et les polices
+  Inter, Space Grotesk, JetBrains Mono (`static/fonts/`, woff2 latin + latin-ext) sont
+  embarqués ; aucun CDN.
+- **Dates** : la base stocke de l'UTC. L'API envoie des dates ISO avec suffixe `Z`, les
+  navigateurs affichent l'heure locale ; côté serveur (rapports par jour, export CSV, PDF,
+  historique cuisine, filtres de dates) c'est l'**heure locale de l'ordinateur serveur** qui
+  fait foi (`utils/tz.py`, changements d'heure inclus). Une vente à 00h30 est donc bien
+  comptée dans le jour local. L'export JSON reste en UTC.
+- **Confirmations** : toutes les confirmations (suppression, annulation, import...) passent
+  par une fenêtre intégrée unique, `confirmDialog()` dans `static/js/common.js`.
+- **Port de test** : Chrome/Edge refusent le port 5060 (réservé SIP) ; pour tester dans un
+  navigateur lancez par ex. `POS_PORT=5160 python app.py`.
 
 ## 6. Plusieurs caisses en même temps
 
@@ -222,6 +324,7 @@ pos_asso/
 ├── models.py                # Modèles de base de données
 ├── extensions.py
 ├── utils/
+│   ├── tz.py                 # Conversion UTC / heure locale
 │   ├── pdf_ticket.py         # Génération des tickets PDF
 │   ├── email_sender.py       # Envoi des tickets par e-mail
 │   └── export_import.py      # Export / import complet des données
@@ -229,3 +332,17 @@ pos_asso/
 ├── static/                   # CSS et JavaScript
 └── instance/pos.db           # Base de données (créée au premier lancement)
 ```
+
+---
+
+<div align="center">
+
+### Ce projet vous est utile ?
+
+Il est gratuit et sans publicité. Si votre association l'utilise et que vous voulez soutenir son développement :
+
+[![Buy Me a Coffee](https://img.shields.io/badge/☕%20Offrez%20moi%20un%20caf%C3%A9-b08d57?style=for-the-badge&logoColor=0a110e)](https://buymeacoffee.com/walto)
+
+Fait par [Thomas Flament](https://github.com/WalTho), développeur web full-stack et UI/UX freelance.
+
+</div>

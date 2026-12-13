@@ -1,37 +1,58 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="{{ theme }}">
+<html lang="fr" data-theme="light" data-mode="light">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Connexion — {{ asso_name }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b1f3b%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%278%27 fill=%27%23ff5a36%27/%3E%3C/svg%3E">
-<meta name="theme-color" content="#1b1f3b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M3 9a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v3.5a3.5 3.5 0 0 0 0 7V23a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3.5a3.5 3.5 0 0 0 0-7Z%27 fill=%27%23ffc22e%27 stroke=%27%2323122f%27 stroke-width=%272%27/%3E%3Cpath d=%27M12 9v14%27 stroke=%27%2323122f%27 stroke-width=%272%27 stroke-dasharray=%272 3%27/%3E%3C/svg%3E">
+<script>
+/* Thème : choix de l'appareil (localStorage) > réglage de la caisse > préférence du système. Posé avant le premier rendu. */
+(function () {
+  var t = null, d = "{{ theme }}", M = { light: "#ffc22e", ink: "#0a110f", graphite: "#1b1a18" };
+  function n(x) { return x === "dark" ? "ink" : (M[x] ? x : null); }
+  try { t = n(localStorage.getItem("pos-theme")); } catch (e) {}
+  if (!t) t = n(d) || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "ink" : "light");
+  var h = document.documentElement;
+  h.setAttribute("data-theme", t);
+  h.setAttribute("data-mode", t === "light" ? "light" : "dark");
+  h.setAttribute("data-theme-default", d);
+  var m = document.createElement("meta"); m.name = "theme-color"; m.content = M[t]; m.id = "meta-theme-color";
+  document.head.appendChild(m);
+})();
+</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body style="display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px;">
-  <div class="card-soft p-4" style="max-width:380px; width:100%;">
-    <div class="text-center mb-4">
-      <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:1.3rem;">
-        <span style="color:var(--accent);">●</span> {{ asso_name }}
-      </div>
-      <p class="text-muted small mb-0 mt-1">Connexion à la caisse</p>
+<body class="login-body">
+  <button type="button" class="theme-fab" data-theme-toggle aria-label="Thème actuel : Clair. Passer à Vert encre"><svg class="ic" data-theme-icon aria-hidden="true"><use href="#i-moon"/></svg></button>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
+  </defs></svg>
+  <main class="login-ticket">
+    <div class="lt-stub">
+      <svg class="brand-mark" viewBox="0 0 34 28" aria-hidden="true" style="stroke:var(--on-sun);stroke-width:2;stroke-linejoin:round"><path d="M3 6a3 3 0 0 1 3-3h22a3 3 0 0 1 3 3v3.6a3.4 3.4 0 0 0 0 6.8V22a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-5.6a3.4 3.4 0 0 0 0-6.8V6Z"/><path d="M12 6v16" class="perf"/></svg>
+      <div class="nm">{{ asso_name }}</div>
     </div>
-    {% if error %}
-      <div class="alert alert-danger py-2 small" role="alert">{{ error }}</div>
-    {% endif %}
-    <form method="post">
-      <input type="hidden" name="next" value="{{ next_url }}">
-      <div class="mb-3">
-        <label class="form-label">Mot de passe</label>
-        <input type="password" class="form-control form-control-lg" name="password" autofocus required autocomplete="current-password">
-      </div>
-      <button type="submit" class="btn btn-accent w-100">Se connecter</button>
-    </form>
-    <p class="text-muted small text-center mt-3 mb-0">
-      Un seul mot de passe suffit — staff ou admin selon celui que vous utilisez.
-    </p>
-  </div>
+    <div class="lt-body">
+      <h1>Connexion à la caisse</h1>
+      <p class="text-muted mb-3">Un seul mot de passe suffit : staff ou admin, selon celui que vous utilisez.</p>
+      {% if error %}
+        <div class="alert alert-danger" role="alert">{{ error }}</div>
+      {% endif %}
+      <form method="post">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <div class="mb-3">
+          <label class="form-label" for="login-password">Mot de passe</label>
+          <input type="password" class="form-control form-control-lg" id="login-password" name="password" autofocus required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-accent btn-lg w-100">Se connecter</button>
+      </form>
+    </div>
+  </main>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 </body>
 </html>

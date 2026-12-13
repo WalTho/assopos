@@ -2,54 +2,52 @@
 {% block title %}Cuisine{% endblock %}
 {% block content %}
 <div class="topbar">
-  <h1>🍳 Écran cuisine</h1>
-  <div class="d-flex align-items-center gap-3 flex-wrap">
-    <a href="{{ url_for('kitchen_history_page') }}" class="btn btn-ghost-ink btn-sm">📊 Historique du jour</a>
+  <h1>Cuisine</h1>
+  <div class="topbar-actions">
+    <span class="text-muted small" id="last-refresh"></span>
     <div class="form-check form-switch mb-0">
       <input class="form-check-input" type="checkbox" id="sound-toggle" checked>
-      <label class="form-check-label small" for="sound-toggle">🔔 Son nouvelle commande</label>
+      <label class="form-check-label" for="sound-toggle">Son nouvelle commande</label>
     </div>
-    <button class="btn btn-accent btn-sm" id="btn-fullscreen" style="display:none;">⛶ Plein écran</button>
-    <span class="text-muted small" id="last-refresh"></span>
+    <a href="{{ url_for('kitchen_history_page') }}" class="btn btn-ghost-ink btn-sm"><svg class="ic "><use href="#i-history"/></svg>Historique du jour</a>
+    <button class="btn btn-ghost-ink btn-sm" id="btn-fullscreen" style="display:none;"><svg class="ic "><use href="#i-expand"/></svg><span>Plein écran</span></button>
   </div>
 </div>
 
-<div id="sound-unlock-hint" class="alert alert-light border small mb-3" style="cursor:pointer;">
-  🔔 Touchez l'écran une fois pour activer le son des nouvelles commandes.
-</div>
+<div id="sound-unlock-hint" class="sound-hint"><svg class="ic "><use href="#i-bell"/></svg>Touchez l'écran une fois pour activer le son des nouvelles commandes.</div>
 
 <div id="kitchen-no-category" class="empty-state" style="display:none;">
-  🍳<br>Aucune catégorie n'est configurée pour la cuisine.<br>
-  {% if not auth_enabled or session_role == 'admin' %}
+  <svg class="ic "><use href="#i-pot"/></svg><strong>Aucune catégorie n'est configurée pour la cuisine</strong>
+  <small>{% if not auth_enabled or session_role == 'admin' %}
   <a href="{{ url_for('settings_page') }}">Choisissez les catégories concernées dans Paramètres</a>.
   {% else %}
   Demandez à un administrateur de les configurer dans Paramètres.
-  {% endif %}
+  {% endif %}</small>
 </div>
 
 <div class="kitchen-board" id="kitchen-board" style="display:none;">
   <div class="batch-summary-wrap" id="batch-summary-wrap" style="display:none;">
     <div class="kitchen-col-head">
-      <h2>🔢 À préparer en série <span class="text-muted small fw-normal">(cumul de toutes les commandes en attente)</span></h2>
+      <h2>À préparer en série <span class="sub">cumul de toutes les commandes</span></h2>
       <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-toggle-batch">Masquer</button>
     </div>
     <div class="batch-summary-grid" id="batch-summary-grid"></div>
   </div>
 
   <div class="kitchen-search-wrap">
-    <input type="text" id="kitchen-search" class="form-control form-control-lg" placeholder="🔎 Chercher un client par nom ou n° de ticket...">
+    <svg class="ic "><use href="#i-search"/></svg><input type="search" id="kitchen-search" class="form-control form-control-lg" placeholder="Client ou n° de ticket…" aria-label="Chercher une commande" autocomplete="off">
   </div>
 
   <div>
     <div class="kitchen-col-head">
-      <h2>🔥 À préparer</h2>
+      <h2>À préparer</h2>
       <span class="count-badge" id="count-pending">0</span>
     </div>
     <div class="kitchen-cards" id="col-pending"></div>
   </div>
   <div>
     <div class="kitchen-col-head ready">
-      <h2>✅ Prêtes</h2>
+      <h2>Prêtes</h2>
       <div class="d-flex align-items-center gap-2">
         <span class="count-badge" id="count-ready">0</span>
         <button class="btn btn-ghost-ink btn-sm" id="btn-clear-ready">Tout retirer</button>
@@ -230,7 +228,9 @@ function renderBatchSummary(orders) {
 function renderColumn(elementId, orders, isReadyCol) {
   const wrap = document.getElementById(elementId);
   if (orders.length === 0) {
-    wrap.innerHTML = `<div class="kitchen-empty-col">${isReadyCol ? "Aucune commande prête pour l'instant." : "Rien à préparer 🎉"}</div>`;
+    wrap.innerHTML = isReadyCol
+      ? `<div class="kitchen-empty-col">${ic("check")}<strong>Rien de prêt</strong>Les commandes terminées arrivent ici.</div>`
+      : `<div class="kitchen-empty-col">${ic("pot")}<strong>Rien à préparer</strong>Les nouvelles commandes s'affichent ici dès l'encaissement.</div>`;
     return;
   }
   wrap.innerHTML = "";
@@ -242,24 +242,26 @@ function renderColumn(elementId, orders, isReadyCol) {
     card.dataset.createdAt = o.created_at;
     const itemsHtml = o.items.map(i => `
       <button type="button" class="kc-item ${i.served ? 'is-given' : ''}" data-item-id="${i.id}">
-        <span class="kc-item-check">✔</span>
+        <span class="kc-item-check">${ic("check")}</span>
         <span class="kc-qty">${i.qty}×</span>
-        <span class="kc-item-label">${escapeHtml(i.name)}${i.note ? `<div class="kc-item-note">📝 ${escapeHtml(i.note)}</div>` : ""}</span>
+        <span class="kc-item-label">${escapeHtml(i.name)}${i.note ? `<div class="kc-item-note">${ic("note", "ic-sm")}${escapeHtml(i.note)}</div>` : ""}</span>
       </button>
     `).join("");
     card.innerHTML = `
       <div class="kitchen-card-head">
-        <span class="kc-id">Ticket n°${o.id}</span>
+        <span class="kc-id"><span class="kc-no">n°</span>${o.id}</span>
         <span class="kc-time" data-timer>${isReadyCol ? "Prête" : elapsedLabel(o.created_at)}</span>
       </div>
-      ${o.client_name ? `<div class="kc-client">${escapeHtml(o.client_name)}</div>` : ""}
-      ${o.status === "parked" ? `<div class="kc-unpaid-badge">💳 Paiement en attente</div>` : ""}
-      <div class="kc-items">${itemsHtml}</div>
-      <div class="kc-actions">
-        ${isReadyCol
-          ? `<button class="kc-btn-undo" data-pending="${o.id}">↩ Reprendre</button>
-             <button class="kc-btn-remove" data-served="${o.id}">✖ Retirer</button>`
-          : `<button class="kc-btn-ready" data-ready="${o.id}">✔ Marquer prête</button>`}
+      <div class="kc-body">
+        ${o.client_name ? `<div class="kc-client">${ic("user", "ic-sm")}${escapeHtml(o.client_name)}</div>` : ""}
+        ${o.status === "parked" ? `<div class="kc-unpaid-badge">${ic("card", "ic-sm")}Paiement en attente</div>` : ""}
+        <div class="kc-items">${itemsHtml}</div>
+        <div class="kc-actions">
+          ${isReadyCol
+            ? `<button class="kc-btn-undo" data-pending="${o.id}">${ic("undo")}Reprendre</button>
+               <button class="kc-btn-remove" data-served="${o.id}">${ic("check")}Retirer</button>`
+            : `<button class="kc-btn-ready" data-ready="${o.id}">${ic("check")}Marquer prête</button>`}
+        </div>
       </div>`;
     wrap.appendChild(card);
   });
