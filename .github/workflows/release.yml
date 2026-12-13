@@ -1,0 +1,74 @@
+name: Release
+
+# Pousser un tag « v1.0.0 » construit l'exécutable Windows (le serveur local + le navigateur),
+# archive le code source et publie le tout dans une release GitHub. « Run workflow » (manuel)
+# construit seulement les fichiers et les garde comme artefacts, sans publier.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - name: Smoke test
+        run: python tests/smoke_test.py
+      - name: Build executable
+        run: >
+          pyinstaller --noconfirm --name AssoPOS
+          --add-data "templates;templates" --add-data "static;static"
+          --collect-submodules sqlalchemy.dialects.sqlite
+          --distpath build_out/dist --workpath build_out/work
+          launcher.py
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
+          Copy-Item README.md build_out/dist/AssoPOS/LISEZMOI.md
+          New-Item -ItemType Directory -Force release | Out-Null
+          Compress-Archive -Path "build_out/dist/AssoPOS" -DestinationPath "release/AssoPOS-$v-windows.zip"
+          git archive --format=zip --prefix="assopos-$v/" -o "release/assopos-$v-source.zip" HEAD
+          Push-Location release
+          Get-FileHash *.zip -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content SHA256SUMS.txt
+          Pop-Location
+      - uses: actions/upload-artifact@v4
+        with:
+          name: assopos-release
+          path: release/*
+
+  publish:
+    name: Publish release
+    needs: build-windows
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: assopos-release
+          path: release
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "AssoPOS $GITHUB_REF_NAME" \
+            --generate-notes \
+            --notes "**Windows** : téléchargez \`AssoPOS-*-windows.zip\`, décompressez le dossier entier, puis double-cliquez sur \`AssoPOS.exe\` : le serveur démarre et la caisse s'ouvre dans votre navigateur. Vos données (\`instance/\`, \`tickets/\`) sont créées à côté de l'exécutable : copiez ces dossiers pour mettre à jour ou sauvegarder. **Autres systèmes** : lancez depuis le code source (\`python app.py\`, voir le README). Les sommes de contrôle SHA-256 sont dans \`SHA256SUMS.txt\`."

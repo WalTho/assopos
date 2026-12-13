@@ -9,3 +9,4 @@ tickets/*
 *.db-*
 .secret_key
 .env
+build_out/

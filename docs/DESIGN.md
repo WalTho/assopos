@@ -1,4 +1,4 @@
-# Caisse Asso — design system "Carnet à souches"
+# AssoPOS — design system "Carnet à souches"
 
 ## Idea
 Warm and friendly without being childish: a book of tickets. White ticket paper, plum ink, marigold yellow. The receipt metaphor shows up as function (cart = receipt with tear-off total) and as a few quiet details (dotted leaders, punched notches, zigzag edge, number plates).
