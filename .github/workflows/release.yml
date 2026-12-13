@@ -42,6 +42,7 @@ jobs:
         run: |
           $v = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
           Copy-Item README.md build_out/dist/AssoPOS/LISEZMOI.md
+          Copy-Item packaging/AssoPOS-reseau.bat build_out/dist/AssoPOS/AssoPOS-reseau.bat
           New-Item -ItemType Directory -Force release | Out-Null
           Compress-Archive -Path "build_out/dist/AssoPOS" -DestinationPath "release/AssoPOS-$v-windows.zip"
           git archive --format=zip --prefix="assopos-$v/" -o "release/assopos-$v-source.zip" HEAD

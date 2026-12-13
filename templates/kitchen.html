@@ -156,7 +156,7 @@ async function loadOrders() {
   const board = document.getElementById("kitchen-board");
 
   if (!SETTINGS.kitchen_category_ids) {
-    noCat.style.display = "block";
+    noCat.style.display = "flex";
     board.style.display = "none";
     return;
   }
