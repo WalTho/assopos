@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block title %}Paramètres{% endblock %}
+{% block content %}
+<div class="topbar"><h1>Paramètres</h1></div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card-soft p-3 mb-3">
+      <h3 class="h6 mb-3">Association</h3>
+      <div class="mb-3">
+        <label class="form-label">Nom de l'association</label>
+        <input type="text" class="form-control" id="s-asso-name">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Adresse (affichée sur les tickets)</label>
+        <textarea class="form-control" id="s-asso-address" rows="2"></textarea>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Symbole monétaire</label>
+        <input type="text" class="form-control" id="s-currency" style="max-width:100px;">
+      </div>
+    </div>
+
+    <div class="card-soft p-3 mb-3">
+      <h3 class="h6 mb-3">Apparence</h3>
+      <div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" id="s-dark-theme">
+        <label class="form-check-label" for="s-dark-theme">🌙 Thème sombre</label>
+      </div>
+      <div class="form-check form-switch mb-0">
+        <input class="form-check-input" type="checkbox" id="s-fullscreen-btn">
+        <label class="form-check-label" for="s-fullscreen-btn">⛶ Afficher le bouton plein écran (Caisse et Cuisine)</label>
+      </div>
+      <p class="text-muted small mb-0 mt-1">Ces réglages s'appliquent à tous les appareils utilisant cette caisse.</p>
+    </div>
+
+    <div class="card-soft p-3">
+      <h3 class="h6 mb-3">Envoi d'e-mail (avancé, optionnel)</h3>
+      <p class="text-muted small">
+        Par défaut, l'envoi du ticket se fait simplement : après une vente, un lien ouvre votre
+        messagerie habituelle (Gmail, Outlook...) avec le message pré-rempli, il ne reste qu'à joindre
+        le PDF téléchargé. Aucune configuration n'est nécessaire pour ça.<br><br>
+        Si vous préférez un envoi automatique (sans ouvrir votre messagerie), vous pouvez renseigner
+        ci-dessous les identifiants SMTP de votre messagerie — pour Gmail il faut un
+        « mot de passe d'application », pas votre mot de passe habituel.
+      </p>
+      <div class="row g-2">
+        <div class="col-8"><label class="form-label">Serveur SMTP</label><input type="text" class="form-control" id="s-smtp-host" placeholder="smtp.gmail.com"></div>
+        <div class="col-4"><label class="form-label">Port</label><input type="number" class="form-control" id="s-smtp-port" placeholder="587"></div>
+      </div>
+      <div class="mb-3 mt-2">
+        <label class="form-label">Utilisateur</label>
+        <input type="text" class="form-control" id="s-smtp-user">
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Mot de passe</label>
+        <input type="password" class="form-control" id="s-smtp-password">
+      </div>
+      <div class="row g-2">
+        <div class="col-6"><label class="form-label">Adresse d'expédition</label><input type="email" class="form-control" id="s-smtp-from"></div>
+        <div class="col-6"><label class="form-label">Nom affiché</label><input type="text" class="form-control" id="s-smtp-from-name"></div>
+      </div>
+      <div class="form-check mt-2">
+        <input class="form-check-input" type="checkbox" id="s-smtp-tls">
+        <label class="form-check-label" for="s-smtp-tls">Utiliser TLS (recommandé)</label>
+      </div>
+    </div>
+    <div class="card-soft p-3 mb-3">
+      <h3 class="h6 mb-3">Écran cuisine</h3>
+      <p class="text-muted small">
+        Sélectionnez les catégories de produits qui doivent apparaître sur l'écran
+        <a href="{{ url_for('kitchen_page') }}">Cuisine</a> — utile pour que la cuisine ne voie que
+        les plats à préparer, sans les boissons ou les places d'évènement.
+      </p>
+      <div id="kitchen-categories-list" class="d-flex gap-3 flex-wrap"></div>
+    </div>
+    <div class="card-soft p-3 mb-3">
+      <h3 class="h6 mb-3">Bénévoles</h3>
+      <p class="text-muted small">
+        Un nom par ligne. Ces noms apparaîtront comme choix rapides en caisse pour indiquer
+        qui encaisse — pas un vrai mot de passe, juste un repère pratique en cas de litige ou
+        pour valoriser l'implication de chacun.
+      </p>
+      <textarea class="form-control" id="s-volunteer-names" rows="5" placeholder="Julie&#10;Marc&#10;Sophie"></textarea>
+    </div>
+    <button class="btn btn-accent mt-3" id="btn-save-settings">Enregistrer les paramètres</button>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-soft p-3 mb-3">
+      <h3 class="h6 mb-3">🔒 Sécurité</h3>
+      <p class="text-muted small">
+        Deux mots de passe distincts : <strong>admin</strong> (accès à Produits, Clients,
+        Ventes, Rapports et Paramètres) et <strong>staff</strong> (accès à la Caisse, En
+        attente et Cuisine uniquement). Ce n'est pas un compte par personne — juste un
+        mot de passe partagé par rôle, vérifié entièrement en local, sans connexion internet.
+      </p>
+      <p class="text-muted small mb-3" id="sec-status"></p>
+      <div id="sec-current-wrap" class="mb-3" style="display:none;">
+        <label class="form-label" for="s-current-password">Mot de passe admin actuel <span class="text-muted fw-normal">(requis pour tout changement)</span></label>
+        <input type="password" class="form-control" id="s-current-password" autocomplete="current-password">
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-sm-6">
+          <label class="form-label" for="s-admin-password">Nouveau mot de passe admin</label>
+          <input type="password" class="form-control" id="s-admin-password" placeholder="Laisser vide pour ne pas changer" autocomplete="new-password">
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="s-admin-password2">Confirmer</label>
+          <input type="password" class="form-control" id="s-admin-password2" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="row g-2 mb-3" id="sec-staff-wrap">
+        <div class="col-sm-6">
+          <label class="form-label" for="s-staff-password">Nouveau mot de passe staff</label>
+          <input type="password" class="form-control" id="s-staff-password" placeholder="Laisser vide pour ne pas changer" autocomplete="new-password">
+        </div>
+        <div class="col-sm-6">
+          <label class="form-label" for="s-staff-password2">Confirmer</label>
+          <input type="password" class="form-control" id="s-staff-password2" autocomplete="new-password">
+        </div>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="btn btn-accent btn-sm" id="btn-save-passwords">Enregistrer les mots de passe</button>
+        <button class="btn btn-ghost-ink btn-sm" id="btn-remove-staff" style="display:none;">Retirer le mot de passe staff</button>
+        <button class="btn btn-ghost-ink btn-sm" id="btn-remove-admin" style="display:none;">Retirer la protection (admin)</button>
+      </div>
+      <p class="text-muted small mt-2 mb-0">
+        4 caractères minimum. Une fois le mot de passe admin défini, l'accès à toute l'application nécessite une
+        connexion (page <code>/login</code>). Retirer le mot de passe admin désactive la protection (et efface
+        aussi le mot de passe staff) : l'accès redevient libre. Tant qu'aucun mot de passe admin n'est défini,
+        l'accès reste libre.
+      </p>
+    </div>
+
+    <div class="card-soft p-3 mb-3">
+      <h3 class="h6 mb-3">Sauvegarde &amp; transfert vers un autre appareil</h3>
+      <p class="text-muted small">Exportez toutes les données (produits, catégories, clients, ventes, paramètres) dans un fichier. Importez ce fichier sur un autre appareil pour y retrouver l'intégralité de la caisse.</p>
+      <a class="btn btn-teal mb-3 d-inline-block" href="/api/export">⬇ Exporter toutes les données</a>
+      <hr>
+      <label class="form-label">Importer une sauvegarde</label>
+      <input type="file" class="form-control mb-2" id="import-file" accept="application/json">
+      <div class="form-check mb-2">
+        <input class="form-check-input" type="radio" name="import-mode" id="mode-replace" value="replace" checked>
+        <label class="form-check-label" for="mode-replace">Remplacer toutes les données existantes</label>
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="radio" name="import-mode" id="mode-merge" value="merge">
+        <label class="form-check-label" for="mode-merge">Ajouter à la suite des données existantes</label>
+      </div>
+      <button class="btn btn-ghost-ink" id="btn-import">Importer</button>
+    </div>
+
+    <div class="card-soft p-3 mb-3">
+      <h3 class="h6 mb-3">Sauvegardes automatiques</h3>
+      <p class="text-muted small">
+        En plus de l'export manuel ci-contre, l'application peut sauvegarder
+        automatiquement la base de données en arrière-plan (les 30 dernières
+        sauvegardes sont conservées, les plus anciennes sont supprimées).
+      </p>
+      <div class="mb-3">
+        <label class="form-label">Fréquence</label>
+        <select class="form-select" id="s-auto-backup" style="max-width:220px;">
+          <option value="0">Désactivée</option>
+          <option value="15">Toutes les 15 min</option>
+          <option value="30">Toutes les 30 min</option>
+          <option value="60">Toutes les heures</option>
+          <option value="180">Toutes les 3 heures</option>
+        </select>
+      </div>
+      <button class="btn btn-ghost-ink btn-sm mb-3" id="btn-run-backup">💾 Sauvegarder maintenant</button>
+      <div id="backups-list"></div>
+    </div>
+
+    <div class="card-soft p-3">
+      <h3 class="h6 mb-3">Accès depuis d'autres appareils</h3>
+      <p class="text-muted small mb-0">
+        Cette application est un site web : lancez-la sur un ordinateur ou un mini-PC connecté au réseau
+        (<code>POS_HOST=0.0.0.0 python app.py</code> — par défaut l'application n'écoute que sur l'ordinateur lui-même),
+        puis ouvrez <strong>http://ADRESSE-IP-DE-CET-ORDINATEUR:5000</strong>
+        depuis n'importe quel téléphone, tablette ou ordinateur connecté au même Wi-Fi. Aucune installation
+        n'est nécessaire côté appareil client : un simple navigateur suffit.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+let AUTH_ON = false;
+async function loadSettings() {
+  const s = await apiFetch("/api/settings");
+  document.getElementById("s-asso-name").value = s.asso_name || "";
+  document.getElementById("s-asso-address").value = s.asso_address || "";
+  document.getElementById("s-currency").value = s.currency_symbol || "€";
+  document.getElementById("s-smtp-host").value = s.smtp_host || "";
+  document.getElementById("s-smtp-port").value = s.smtp_port || "587";
+  document.getElementById("s-smtp-user").value = s.smtp_user || "";
+  document.getElementById("s-smtp-password").value = s.smtp_password || "";
+  document.getElementById("s-smtp-from").value = s.smtp_from || "";
+  document.getElementById("s-smtp-from-name").value = s.smtp_from_name || "";
+  document.getElementById("s-smtp-tls").checked = s.smtp_use_tls === "1";
+  document.getElementById("s-volunteer-names").value = (s.volunteer_names || "").split("\n").filter(Boolean).join("\n");
+  document.getElementById("s-auto-backup").value = s.auto_backup_minutes || "30";
+  document.getElementById("s-dark-theme").checked = s.theme === "dark";
+  document.getElementById("s-fullscreen-btn").checked = s.fullscreen_button_enabled !== "0";
+  const adminSet = !!s.admin_password_set, staffSet = !!s.staff_password_set;
+  document.getElementById("sec-status").textContent = adminSet
+    ? `Mot de passe admin : défini${staffSet ? " · Mot de passe staff : défini" : " · Mot de passe staff : non défini (le mot de passe admin fonctionne partout en attendant)"}`
+    : "Aucun mot de passe défini — l'application est actuellement en accès libre.";
+  document.getElementById("sec-current-wrap").style.display = adminSet ? "" : "none";
+  document.getElementById("sec-staff-wrap").style.display = adminSet ? "" : "none";
+  document.getElementById("btn-remove-staff").style.display = staffSet ? "" : "none";
+  document.getElementById("btn-remove-admin").style.display = adminSet ? "" : "none";
+  const pwVal = (id) => document.getElementById(id).value;
+function clearPwFields() {
+  ["s-current-password", "s-admin-password", "s-admin-password2", "s-staff-password", "s-staff-password2"]
+    .forEach(id => { document.getElementById(id).value = ""; });
+}
+async function submitPasswords(extra, successMsg) {
+  const payload = Object.assign({ current_password: pwVal("s-current-password") }, extra);
+  try {
+    await apiFetch("/api/settings/passwords", { method: "POST", body: JSON.stringify(payload) });
+    clearPwFields();
+    showToast(successMsg);
+    await loadSettings();
+    return true;
+  } catch (e) { showToast(e.message, "error"); return false; }
+}
+
+document.getElementById("btn-save-passwords").addEventListener("click", async () => {
+  const extra = {};
+  if (pwVal("s-admin-password")) { extra.admin_password = pwVal("s-admin-password"); extra.admin_password_confirm = pwVal("s-admin-password2"); }
+  if (pwVal("s-staff-password")) { extra.staff_password = pwVal("s-staff-password"); extra.staff_password_confirm = pwVal("s-staff-password2"); }
+  if (!extra.admin_password && !extra.staff_password) { showToast("Saisissez au moins un nouveau mot de passe.", "error"); return; }
+  if (AUTH_ON && !pwVal("s-current-password")) { showToast("Saisissez le mot de passe admin actuel pour confirmer.", "error"); return; }
+  const wasOn = AUTH_ON;
+  if (await submitPasswords(extra, "Mot(s) de passe enregistré(s).") && !wasOn) {
+    showToast("L'accès est désormais protégé. Vous restez connecté en admin.");
+  }
+});
+
+document.getElementById("btn-remove-staff").addEventListener("click", async () => {
+  if (!pwVal("s-current-password")) { showToast("Saisissez le mot de passe admin actuel pour confirmer.", "error"); return; }
+  if (!await confirmDialog({ title: "Retirer le mot de passe staff", message: "Les appareils de caisse n'auront plus de mot de passe propre : seul le mot de passe admin permettra de se connecter.", confirmLabel: "Retirer", danger: true })) return;
+  await submitPasswords({ remove_staff: true }, "Mot de passe staff retiré.");
+});
+
+document.getElementById("btn-remove-admin").addEventListener("click", async () => {
+  if (!pwVal("s-current-password")) { showToast("Saisissez le mot de passe admin actuel pour confirmer.", "error"); return; }
+  if (!await confirmDialog({ title: "Retirer la protection", message: "Les mots de passe admin ET staff seront effacés : l'application redeviendra en accès libre, sans connexion. Continuer ?", confirmLabel: "Retirer la protection", danger: true })) return;
+  if (await submitPasswords({ remove_admin: true }, "Protection retirée : accès libre.")) setTimeout(() => window.location.reload(), 1200);
+});
+
+loadSettings();
+
+document.getElementById("s-dark-theme").addEventListener("change", async (e) => {
+  const theme = e.target.checked ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", theme);
+  try {
+    await apiFetch("/api/settings", { method: "POST", body: JSON.stringify({ theme }) });
+  } catch (err) { showToast(err.message, "error"); }
+});
+</script>
+{% endblock %}

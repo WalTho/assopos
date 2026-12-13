@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+venv/
+.venv/
+instance/
+tickets/*
+!tickets/.gitkeep
+*.db
+*.db-*
+.secret_key
+.env

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Rapports{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Rapports de vente</h1>
+</div>
+
+<div class="card-soft p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-auto">
+      <label class="form-label">Période rapide</label><br>
+      <div class="btn-group" role="group" id="quick-range">
+        <button class="btn btn-ghost-ink btn-sm" data-days="1">Aujourd'hui</button>
+        <button class="btn btn-ghost-ink btn-sm" data-days="7">7 jours</button>
+        <button class="btn btn-ghost-ink btn-sm" data-days="30">30 jours</button>
+        <button class="btn btn-ghost-ink btn-sm" data-days="365">1 an</button>
+      </div>
+    </div>
+    <div class="col-auto">
+      <label class="form-label">Du</label>
+      <input type="date" class="form-control" id="range-start">
+    </div>
+    <div class="col-auto">
+      <label class="form-label">Au</label>
+      <input type="date" class="form-control" id="range-end">
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-accent" id="btn-run-report">Actualiser</button>
+    </div>
+    <div class="col-auto ms-auto">
+      <button class="btn btn-ghost-ink" id="btn-export-csv">⬇ Export CSV</button>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card"><div class="stat-label">Chiffre d'affaires</div><div class="stat-value" id="stat-ca">—</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card"><div class="stat-label">Ventes</div><div class="stat-value" id="stat-nb">—</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card"><div class="stat-label">Panier moyen</div><div class="stat-value" id="stat-avg">—</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card"><div class="stat-label">Marge (vente − achat)</div><div class="stat-value" id="stat-margin">—</div></div>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card-soft p-3">
+      <h3 class="h6 mb-3">Par catégorie</h3>
+      <table class="table-clean"><thead><tr><th>Catégorie</th><th class="text-end">Total</th><th class="text-end">Marge</th></tr></thead><tbody id="by-category"></tbody></table>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card-soft p-3">
+      <h3 class="h6 mb-3">Par moyen de paiement</h3>
+      <table class="table-clean"><thead><tr><th>Paiement</th><th class="text-end">Total</th></tr></thead><tbody id="by-payment"></tbody></table>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card-soft p-3">
+      <h3 class="h6 mb-3">Produits les plus vendus</h3>
+      <table class="table-clean"><thead><tr><th>Produit</th><th class="text-end">Quantité</th><th class="text-end">Total</th><th class="text-end">Coût d'achat</th><th class="text-end">Marge</th></tr></thead><tbody id="by-product"></tbody></table>
+    </div>
+  </div>
+  <div class="col-12">
+    <div class="card-soft p-3">
+      <h3 class="h6 mb-3">🧾 Ingrédients utilisés <span class="text-muted small fw-normal">(cumul sur la période, calculé depuis les recettes détaillées des produits)</span></h3>
+      <table class="table-clean"><thead><tr><th>Ingrédient</th><th class="text-end">Quantité totale</th><th class="text-end">Coût total</th></tr></thead><tbody id="by-ingredient"></tbody></table>
+      <p class="text-muted small mb-0 mt-2" id="by-ingredient-empty" style="display:none;">
+        Aucun produit vendu sur cette période n'a de recette détaillée. Ajoutez le détail des
+        ingrédients dans la fiche produit (option avancée) pour voir apparaître ce tableau.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- Modale détail des ingrédients (interne, jamais montrée au client) -->
+<div class="modal fade" id="ingredientsDetailModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Détail du coût — <span id="idm-product-name"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="confirm-recap" id="idm-ingredients"></div>
+        <div class="confirm-recap mt-2">
+          <div class="cr-line cr-total"><span>Coût total (par portion)</span><span class="mono" id="idm-total">—</span></div>
+        </div>
+        <p class="text-muted small mt-2 mb-0">Ce détail est interne — jamais affiché au client, ni sur le ticket.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

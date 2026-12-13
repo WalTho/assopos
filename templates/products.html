@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Produits{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Produits &amp; catégories</h1>
+  <div class="d-flex gap-2">
+    <button class="btn btn-ghost-ink" id="btn-new-category">+ Catégorie</button>
+    <button class="btn btn-accent" id="btn-new-product">+ Produit</button>
+  </div>
+</div>
+
+<div class="card-soft p-3 mb-4">
+  <h3 class="h6 mb-3">Catégories</h3>
+  <div id="category-list" class="d-flex gap-2 flex-wrap"></div>
+</div>
+
+<div class="card-soft p-0">
+  <table class="table-clean">
+    <thead>
+      <tr><th>Produit</th><th class="d-none d-md-table-cell">Catégorie</th><th>Prix</th><th class="d-none d-md-table-cell">Marge</th><th>Stock</th><th class="d-none d-sm-table-cell">Statut</th><th class="d-none d-lg-table-cell"><span class="visually-hidden">Modifier</span></th></tr>
+    </thead>
+    <tbody id="products-tbody"></tbody>
+  </table>
+</div>
+
+<!-- Modale produit -->
+<div class="modal fade" id="productModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="productModalTitle">Nouveau produit</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="p-id">
+        <input type="hidden" id="p-image-url">
+        <div class="mb-3">
+          <label class="form-label">Nom</label>
+          <input type="text" class="form-control" id="p-name">
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label" id="p-price-label">Prix de vente</label>
+            <input type="number" step="0.01" min="0" class="form-control" id="p-price">
+          </div>
+          <div class="col-6">
+            <label class="form-label">Prix d'achat <span class="text-muted fw-normal">(optionnel)</span></label>
+            <input type="number" step="0.01" min="0" class="form-control" id="p-cost-price">
+          </div>
+        </div>
+
+        <div class="mt-2">
+          <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-toggle-ingredients">
+            🧾 Option avancée : détailler le coût des ingrédients
+          </button>
+          <div id="ingredients-section" style="display:none; background:var(--paper); border-radius:10px;" class="mt-2 p-2">
+            <p class="text-muted small mb-2">
+              Pour un plat préparé : listez la quantité et le coût de chaque ingrédient utilisé pour
+              UNE portion (ex. 1 saucisse à 0,30€, 80 g de farine à 0,10€). Le prix d'achat ci-dessus
+              est alors calculé automatiquement à partir de ce détail. Utile pour voir la marge dans
+              les Rapports, et aussi pour cumuler les quantités vendues (ex. "combien de saucisses au
+              total ce mois-ci") — jamais visible du client.
+            </p>
+            <div class="d-flex gap-2 mb-1 small text-muted" style="padding-right:36px;">
+              <span style="flex:2;">Ingrédient</span>
+              <span style="max-width:70px; width:70px;">Qté/portion</span>
+              <span style="max-width:70px; width:70px;">Unité</span>
+              <span style="max-width:90px; width:90px;">Coût</span>
+            </div>
+            <div id="ingredients-list"></div>
+            <button type="button" class="btn btn-ghost-ink btn-sm mt-2" id="btn-add-ingredient">+ Ajouter un ingrédient</button>
+            <div class="d-flex justify-content-between small mt-2 pt-2 border-top">
+              <span class="text-muted">Total ingrédients</span>
+              <strong id="ingredients-total">0.00</strong>
+            </div>
+          </div>
+        </div>
+        <div class="form-check mt-2">
+          <input class="form-check-input" type="checkbox" id="p-free-price">
+          <label class="form-check-label" for="p-free-price">
+            Prix libre <span class="text-muted fw-normal">(le montant est demandé à chaque vente — dons, concert à prix libre...)</span>
+          </label>
+        </div>
+        <div class="mb-3 mt-2">
+          <label class="form-label">Catégorie</label>
+          <select class="form-select" id="p-category"></select>
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="p-event-ticket">
+          <label class="form-check-label" for="p-event-ticket">
+            Billet d'évènement <span class="text-muted fw-normal">(la date de l'évènement figure sur le ticket PDF)</span>
+          </label>
+        </div>
+        <div class="row g-2 mb-3 mt-1" id="p-event-wrap" style="display:none;">
+          <div class="col-7">
+            <label class="form-label" for="p-event-date">Date de l'évènement</label>
+            <input type="date" class="form-control" id="p-event-date">
+          </div>
+          <div class="col-5">
+            <label class="form-label" for="p-event-time">Heure <span class="text-muted fw-normal">(facultatif)</span></label>
+            <input type="time" class="form-control" id="p-event-time">
+          </div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Image du produit <span class="text-muted fw-normal">(affichée en caisse)</span></label>
+          <div class="d-flex align-items-center gap-3">
+            <img id="p-image-preview" src="" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;border:1px solid var(--line);display:none;">
+            <input type="file" class="form-control" id="p-image-file" accept="image/png,image/jpeg,image/webp,image/gif">
+          </div>
+          <button type="button" class="btn btn-ghost-ink btn-sm mt-2" id="btn-remove-image" style="display:none;">Retirer l'image</button>
+        </div>
+        <div class="form-check mt-3">
+          <input class="form-check-input" type="checkbox" id="p-stock-enabled">
+          <label class="form-check-label" for="p-stock-enabled">Suivre le stock pour ce produit</label>
+        </div>
+        <div class="mb-3 mt-2" id="p-stock-qty-wrap" style="display:none;">
+          <label class="form-label">Quantité en stock</label>
+          <input type="number" min="0" class="form-control" id="p-stock-qty">
+        </div>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="p-active">
+          <label class="form-check-label" for="p-active">Actif (visible en caisse)</label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" id="btn-delete-product" style="margin-right:auto;">Supprimer</button>
+        <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-accent" id="btn-save-product">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modale catégorie -->
+<div class="modal fade" id="categoryModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="categoryModalTitle">Nouvelle catégorie</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="c-id">
+        <div class="mb-3">
+          <label class="form-label">Nom</label>
+          <input type="text" class="form-control" id="c-name">
+        </div>
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label">Type</label>
+            <select class="form-select" id="c-kind">
+              <option value="boisson">Boisson</option>
+              <option value="nourriture">Nourriture</option>
+              <option value="evenement">Évènement</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label">Couleur</label>
+            <input type="color" class="form-control form-control-color w-100" id="c-color" value="#ff5a36">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" id="btn-delete-category" style="margin-right:auto;">Supprimer</button>
+        <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-accent" id="btn-save-category">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/products.js') }}"></script>
+{% endblock %}

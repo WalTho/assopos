@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+{% block title %}Caisse{% endblock %}
+{% block content %}
+<div id="edit-mode-banner" class="alert alert-warning justify-content-between align-items-center mb-3" style="display:none;">
+  <span>✏️ Modification du ticket en attente n°<strong id="edit-mode-sale-id"></strong></span>
+  <a href="{{ url_for('parked_page') }}" class="btn btn-sm btn-ghost-ink">Annuler la modification</a>
+</div>
+<div class="topbar">
+  <h1>Caisse</h1>
+  <div class="d-flex gap-2 align-items-center flex-wrap">
+    <button type="button" class="cashier-pill" id="btn-cashier">👤 <span id="cashier-label">Choisir…</span></button>
+    <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-fullscreen" style="display:none;">⛶ Plein écran</button>
+    <div class="d-flex gap-2 flex-wrap" id="category-pills"></div>
+  </div>
+</div>
+
+<button type="button" class="cart-fab" id="cart-fab" style="display:none;" aria-label="Voir le ticket en cours">
+  <span><span id="cart-fab-count">0</span> article(s)</span>
+  <strong class="price" id="cart-fab-total">0.00 €</strong>
+  <span class="cart-fab-go">Voir le ticket ↓</span>
+</button>
+
+<div class="row g-3">
+  <div class="col-lg-7 col-xl-8">
+    <input type="text" id="product-search" class="form-control mb-3" placeholder="Rechercher un produit…" aria-label="Rechercher un produit" autocomplete="off">
+    <div class="product-grid" id="product-grid"></div>
+  </div>
+
+  <div class="col-lg-5 col-xl-4">
+    <div class="receipt-panel receipt-sticky" style="min-height: 60vh;">
+      <div class="receipt-header">
+        <strong>Ticket en cours</strong>
+        <button class="btn btn-sm btn-ghost-ink" id="btn-clear-cart">Vider</button>
+      </div>
+      <div class="receipt-items" id="cart-items">
+        <div class="receipt-empty" id="cart-empty">
+          <div>🧾</div>
+          Le panier est vide.<br>Touchez un produit pour l'ajouter.
+        </div>
+      </div>
+      <div class="receipt-total">
+        <div class="mb-2">
+          <label class="form-label">Client (optionnel)</label>
+          <div class="d-flex gap-2">
+            <select class="form-select form-select-sm" id="cart-client" aria-label="Client"><option value="">— Aucun —</option></select>
+            <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-new-client-quick" title="Ajouter un nouveau client">+ Client</button>
+          </div>
+        </div>
+        <div class="grand"><span>Total</span><span class="price" id="cart-total">0.00 €</span></div>
+        <div class="d-flex gap-2">
+          <button class="btn btn-ghost-ink flex-fill" id="btn-park">Mettre en attente</button>
+          <button class="btn btn-accent flex-fill" id="btn-checkout" disabled>Encaisser</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modale encaissement : étape 1 détails, étape 2 confirmation -->
+<div class="modal fade" id="checkoutModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Encaisser le ticket</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="checkout-steps">
+          <div class="step-dot active" id="dot-1">1</div>
+          <span class="step-label">Détails</span>
+          <div class="step-line"></div>
+          <div class="step-dot" id="dot-2">2</div>
+          <span class="step-label">Confirmation</span>
+        </div>
+
+        <!-- Étape 1 : détails du paiement -->
+        <div id="checkout-step-1">
+          <div class="mb-3">
+            <label class="form-label">Moyen de paiement</label>
+            <select class="form-select" id="payment-method">
+              <option value="especes">Espèces</option>
+              <option value="carte">Carte bancaire</option>
+              <option value="cheque">Chèque</option>
+              <option value="virement">Virement</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+
+          <div class="mb-3" id="cash-section" style="display:none;">
+            <label class="form-label">Montant reçu</label>
+            <input type="number" step="0.01" min="0" inputmode="decimal" class="form-control form-control-lg mono mb-2" id="cash-received" placeholder="0.00">
+            <div class="quick-cash-row" id="cash-quick-buttons"></div>
+            <div class="change-due-box" id="cash-change-box">
+              <span class="cd-label">Monnaie à rendre</span>
+              <span class="cd-value price" id="cash-change">—</span>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Réduction (%)</label>
+            <div class="d-flex gap-2 align-items-center">
+              <input type="range" min="0" max="100" step="5" class="form-range" id="discount-range">
+              <input type="number" min="0" max="100" step="1" class="form-control mono" style="max-width:90px;" id="discount-input">
+            </div>
+            <div class="quick-cash-row">
+              <button type="button" data-pct="0">Aucune</button>
+              <button type="button" data-pct="10">10%</button>
+              <button type="button" data-pct="25">25%</button>
+              <button type="button" data-pct="50">50%</button>
+              <button type="button" data-pct="100">100% (offert)</button>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Note (optionnel)</label>
+            <input type="text" class="form-control" id="sale-note">
+          </div>
+
+          <div class="confirm-recap mb-2">
+            <div class="cr-line"><span>Sous-total</span><span class="mono" id="recap-subtotal">—</span></div>
+            <div class="cr-line" id="recap-discount-line" style="display:none;"><span>Réduction</span><span class="mono" id="recap-discount">—</span></div>
+            <div class="cr-line cr-total"><span>Total à payer</span><span class="mono" id="recap-total">—</span></div>
+          </div>
+        </div>
+
+        <!-- Étape 2 : confirmation finale -->
+        <div id="checkout-step-2" style="display:none;">
+          <p class="text-muted small mb-2">Vérifiez le ticket avant de valider l'encaissement — cette action est définitive.</p>
+          <div class="confirm-recap mb-3" id="confirm-items-list"></div>
+          <div class="token-reminder-box" id="confirm-tokens-box" style="display:none;">
+            <div class="token-reminder-title">🎟️ Jetons à remettre au client</div>
+            <div id="confirm-tokens-list"></div>
+          </div>
+          <div class="confirm-recap mb-3">
+            <div class="cr-line"><span>Sous-total</span><span class="mono" id="confirm-subtotal">—</span></div>
+            <div class="cr-line" id="confirm-discount-line" style="display:none;"><span>Réduction</span><span class="mono" id="confirm-discount">—</span></div>
+            <div class="cr-line cr-total"><span>Total</span><span class="mono" id="confirm-total">—</span></div>
+            <div class="cr-line"><span>Paiement</span><span class="mono" id="confirm-payment">—</span></div>
+            <div class="cr-line" id="confirm-cash-line" style="display:none;"><span>Reçu / Monnaie</span><span class="mono" id="confirm-cash">—</span></div>
+            <div class="cr-line" id="confirm-client-line" style="display:none;"><span>Client</span><span class="mono" id="confirm-client">—</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" data-bs-dismiss="modal" id="btn-cancel-checkout">Annuler</button>
+        <button class="btn btn-ghost-ink" id="btn-back-checkout" style="display:none;">← Retour</button>
+        <button class="btn btn-accent" id="btn-next-checkout">Vérifier le ticket</button>
+        <button class="btn btn-accent" id="btn-confirm-checkout" style="display:none;">✔ Valider l'encaissement</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modale sélection bénévole -->
+<div class="modal fade" id="cashierModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Qui encaisse ?</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="cashier-quick-list" class="d-flex gap-2 flex-wrap mb-3"></div>
+        <label class="form-label">Ou saisir un autre nom</label>
+        <div class="d-flex gap-2">
+          <input type="text" class="form-control" id="cashier-custom-name" placeholder="Prénom">
+          <button class="btn btn-accent" id="btn-set-custom-cashier">OK</button>
+        </div>
+        <p class="text-muted small mt-3 mb-0">
+          {% if not auth_enabled or session_role == 'admin' %}
+          Configurez la liste des bénévoles dans <a href="{{ url_for('settings_page') }}">Paramètres</a>.
+          {% else %}
+          Demandez à un administrateur de configurer la liste des bénévoles dans Paramètres.
+          {% endif %}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modale montant libre -->
+<div class="modal fade" id="freePriceModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Montant libre — <span id="fp-product-name"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <label class="form-label">Montant</label>
+        <input type="number" step="0.01" min="0" inputmode="decimal" class="form-control form-control-lg mono" id="fp-amount" placeholder="0.00">
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-accent" id="btn-confirm-free-price">Ajouter au panier</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modale ajout rapide client -->
+<div class="modal fade" id="quickClientModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Nouveau client</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="mb-3">
+          <label class="form-label">Nom</label>
+          <input type="text" class="form-control" id="qc-name">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Catégorie</label>
+          <select class="form-select" id="qc-category">
+            <option value="client">Client</option>
+            <option value="staff">Staff</option>
+            <option value="artiste">Artiste</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">E-mail <span class="text-muted fw-normal">(optionnel)</span></label>
+          <input type="email" class="form-control" id="qc-email">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Téléphone <span class="text-muted fw-normal">(optionnel)</span></label>
+          <input type="text" class="form-control" id="qc-phone">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-accent" id="btn-save-quick-client">Ajouter et sélectionner</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modale succès + envoi mail -->
+<div class="modal fade" id="successModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">✅ Vente enregistrée</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p>Ticket n°<span id="success-sale-id"></span> — <strong id="success-total"></strong></p>
+        <div class="token-reminder-box" id="success-tokens-box" style="display:none;">
+          <div class="token-reminder-title">🎟️ Jetons à remettre au client</div>
+          <div id="success-tokens-list"></div>
+        </div>
+        <a class="btn btn-ghost-ink mb-3" id="btn-download-pdf" target="_blank">📄 Télécharger le ticket PDF</a>
+        <hr>
+        <label class="form-label">Envoyer le ticket par e-mail</label>
+        <p class="text-muted small mb-2">
+          Téléchargez d'abord le PDF ci-dessus, puis cliquez sur "Ouvrir dans ma messagerie" :
+          votre application mail (Gmail, Outlook...) s'ouvre avec le message prêt — il ne reste qu'à
+          joindre le PDF téléchargé et envoyer.
+        </p>
+        <div class="d-flex gap-2">
+          <input type="email" class="form-control" id="success-email" placeholder="client@exemple.com">
+        </div>
+        <a class="btn btn-teal mt-2 d-inline-block" id="btn-mailto" href="#">✉️ Ouvrir dans ma messagerie</a>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" id="btn-cancel-last-sale" style="margin-right:auto;">Annuler cette vente</button>
+        <button class="btn btn-accent" data-bs-dismiss="modal">Nouveau ticket</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/pos.js') }}"></script>
+{% endblock %}

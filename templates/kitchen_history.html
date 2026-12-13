@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Historique cuisine{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>📊 Historique cuisine</h1>
+  <a href="{{ url_for('kitchen_page') }}" class="btn btn-ghost-ink btn-sm">← Retour à l'écran cuisine</a>
+</div>
+
+<div class="card-soft p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-auto">
+      <label class="form-label">Date</label>
+      <input type="date" class="form-control" id="history-date">
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-accent" id="btn-run">Actualiser</button>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="stat-card"><div class="stat-label">Commandes servies</div><div class="stat-value" id="stat-count">—</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card"><div class="stat-label">Temps moyen</div><div class="stat-value" id="stat-avg">—</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card"><div class="stat-label">Plus rapide</div><div class="stat-value" id="stat-min">—</div></div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="stat-card"><div class="stat-label">Plus long</div><div class="stat-value" id="stat-max">—</div></div>
+  </div>
+</div>
+
+<div class="card-soft p-0">
+  <table class="table-clean">
+    <thead>
+      <tr><th>N°</th><th>Heure commande</th><th>Heure servie</th><th>Temps de préparation</th><th>Articles</th></tr>
+    </thead>
+    <tbody id="history-tbody"></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+// Date locale (toISOString() serait en UTC et décalerait le jour le soir).
+function toISODate(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+
+async function init() {
+  document.getElementById("history-date").value = toISODate(new Date());
+  document.getElementById("btn-run").addEventListener("click", loadHistory);
+  loadHistory();
+}
+
+function fmtTime(str) {
+  const d = parseApiDate(str);
+  return d ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : "—";
+}
+
+function fmtPrepTime(minutes) {
+  if (minutes == null) return '<span class="text-muted">—</span>';
+  return `${minutes} min`;
+}
+
+async function loadHistory() {
+  const date = document.getElementById("history-date").value;
+  const data = await apiFetch(`/api/kitchen/history?date=${date}`);
+
+  document.getElementById("stat-count").textContent = data.stats.count;
+  document.getElementById("stat-avg").textContent = data.stats.avg_prep_minutes != null ? `${data.stats.avg_prep_minutes} min` : "—";
+  document.getElementById("stat-min").textContent = data.stats.min_prep_minutes != null ? `${data.stats.min_prep_minutes} min` : "—";
+  document.getElementById("stat-max").textContent = data.stats.max_prep_minutes != null ? `${data.stats.max_prep_minutes} min` : "—";
+
+  const tbody = document.getElementById("history-tbody");
+  if (data.orders.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Aucune commande servie ce jour-là.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.orders.map(o => {
+    const itemsStr = o.items.map(i => `${i.qty}× ${i.name}${i.note ? ` (${i.note})` : ""}`).join(", ");
+    return `
+      <tr>
+        <td class="mono">#${o.id}</td>
+        <td>${fmtTime(o.created_at)}</td>
+        <td>${fmtTime(o.kitchen_served_at)}</td>
+        <td>${fmtPrepTime(o.prep_minutes)}</td>
+        <td class="small text-muted">${escapeHtml(itemsStr)}</td>
+      </tr>`;
+  }).join("");
+}
+
+init();
+</script>
+{% endblock %}

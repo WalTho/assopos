@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}Ventes{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Ventes</h1>
+</div>
+
+<div class="card-soft p-3 mb-4">
+  <div class="row g-2 align-items-end">
+    <div class="col-auto">
+      <label class="form-label" for="range-start">Du</label>
+      <input type="date" class="form-control" id="range-start">
+    </div>
+    <div class="col-auto">
+      <label class="form-label" for="range-end">Au</label>
+      <input type="date" class="form-control" id="range-end">
+    </div>
+    <div class="col-auto">
+      <label class="form-label" for="status-filter">Statut</label>
+      <select class="form-select" id="status-filter">
+        <option value="">Toutes</option>
+        <option value="completed">Encaissées</option>
+        <option value="cancelled">Annulées</option>
+      </select>
+    </div>
+    <div class="col-auto">
+      <button class="btn btn-accent" id="btn-run">Actualiser</button>
+    </div>
+  </div>
+</div>
+
+<div class="card-soft p-0">
+  <table class="table-clean">
+    <thead>
+      <tr><th>N°</th><th>Date</th><th class="d-none d-md-table-cell">Client</th><th class="d-none d-xl-table-cell">Bénévole</th><th class="d-none d-md-table-cell">Articles</th><th class="text-end">Total</th><th class="d-none d-sm-table-cell">Paiement</th><th>Statut</th><th><span class="visually-hidden">Détail</span></th></tr>
+    </thead>
+    <tbody id="sales-tbody"></tbody>
+  </table>
+</div>
+
+<!-- Modale détail / annulation -->
+<div class="modal fade" id="saleModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Ticket n°<span id="sm-id"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="confirm-recap mb-3" id="sm-items"></div>
+        <div class="confirm-recap mb-3">
+          <div class="cr-line cr-total"><span>Total</span><span class="mono" id="sm-total">—</span></div>
+          <div class="cr-line"><span>Paiement</span><span class="mono" id="sm-payment">—</span></div>
+          <div class="cr-line" id="sm-client-line" style="display:none;"><span>Client</span><span class="mono" id="sm-client">—</span></div>
+          <div class="cr-line" id="sm-cashier-line" style="display:none;"><span>Bénévole</span><span class="mono" id="sm-cashier">—</span></div>
+          <div class="cr-line"><span>Statut</span><span class="mono" id="sm-status">—</span></div>
+        </div>
+        <div id="sm-cancel-section">
+          <label class="form-label">Motif d'annulation (optionnel)</label>
+          <input type="text" class="form-control" id="sm-cancel-reason" placeholder="Erreur de saisie, geste commercial...">
+        </div>
+        <div class="alert alert-light border mt-3" id="sm-cancelled-info" style="display:none;"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Fermer</button>
+        <a class="btn btn-ghost-ink" id="sm-download-pdf" target="_blank">📄 Ticket PDF</a>
+        <button class="btn btn-danger" id="sm-btn-cancel">✖ Annuler cette vente</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+let SETTINGS = {};
+let SALES = [];
+const saleModal = () => new bootstrap.Modal(document.getElementById("saleModal"));
+
+function toISODate(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); }
+
+async function init() {
+  SETTINGS = await apiFetch("/api/settings");
+  const today = new Date();
+  const weekAgo = new Date(); weekAgo.setDate(weekAgo.getDate() - 6);
+  // toISOString() est en UTC : on utilise la date locale pour ne pas décaler d'un jour.
+  document.getElementById("range-start").value = toISODate(weekAgo);
+  document.getElementById("range-end").value = toISODate(today);
+  document.getElementById("btn-run").addEventListener("click", loadSales);
+  document.getElementById("status-filter").addEventListener("change", loadSales);
+  document.getElementById("sm-btn-cancel").addEventListener("click", doCancel);
+  loadSales();
+}
+
+async function loadSales() {
+  const start = document.getElementById("range-start").value;
+  const end = document.getElementById("range-end").value;
+  const status = document.getElementById("status-filter").value;
+  let url = `/api/sales?start=${start}&end=${end}`;
+  if (status) url += `&status=${status}`;
+  try {
+    SALES = await apiFetch(url);
+  } catch (e) { showToast(e.message, "error"); return; }
+  renderSales();
+}
+
+const statusBadges = {
+  completed: '<span class="badge-soft badge-teal">Encaissée</span>',
+  cancelled: '<span class="badge-soft badge-cancelled">Annulée</span>',
+};
+
+function renderSales() {
+  const tbody = document.getElementById("sales-tbody");
+  tbody.innerHTML = "";
+  if (SALES.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" class="text-center text-muted py-4">Aucune vente sur cette période — élargissez les dates ou le filtre de statut.</td></tr>`;
+    return;
+  }
+  SALES.forEach(s => {
+    const itemsSummary = s.items.map(i => `${i.qty}× ${i.name}`).join(", ");
+    const tr = document.createElement("tr");
+    tr.dataset.row = "1";
+    tr.tabIndex = 0;
+    tr.setAttribute("aria-label", `Ticket ${s.id}, voir le détail`);
+    tr.innerHTML = `
+      <td class="mono">#${s.id}</td>
+      <td>${parseApiDate(s.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</td>
+      <td class="d-none d-md-table-cell">${s.client_name ? escapeHtml(s.client_name) : '<span class="text-muted">—</span>'}</td>
+      <td class="d-none d-xl-table-cell">${s.cashier_name ? escapeHtml(s.cashier_name) : '<span class="text-muted">—</span>'}</td>
+      <td class="items-cell small text-muted d-none d-md-table-cell">${escapeHtml(itemsSummary)}</td>
+      <td class="text-end price">${formatMoney(s.total, SETTINGS.currency_symbol)}</td>
+      <td class="d-none d-sm-table-cell">${escapeHtml(paymentLabel(s.payment_method))}</td>
+      <td>${statusBadges[s.status] || s.status}</td>
+      <td class="text-end" aria-hidden="true">👁️</td>
+    `;
+    tr.onclick = () => openSaleModal(s);
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSaleModal(s); } });
+    tbody.appendChild(tr);
+  });
+}
+
+let CURRENT = null;
+function openSaleModal(s) {
+  CURRENT = s;
+  document.getElementById("sm-id").textContent = s.id;
+  document.getElementById("sm-items").innerHTML = s.items.map(i =>
+    `<div class="cr-line" style="align-items:flex-start;"><span>${i.qty}× ${escapeHtml(i.name)}${i.note ? `<br><span class="text-muted" style="font-size:0.78rem;">📝 ${escapeHtml(i.note)}</span>` : ""}</span><span>${formatMoney(i.subtotal, SETTINGS.currency_symbol)}</span></div>`
+  ).join("");
+  document.getElementById("sm-total").textContent = formatMoney(s.total, SETTINGS.currency_symbol);
+  document.getElementById("sm-payment").textContent = paymentLabel(s.payment_method);
+  const clientLine = document.getElementById("sm-client-line");
+  if (s.client_name) { clientLine.style.display = "flex"; document.getElementById("sm-client").textContent = s.client_name; }
+  else { clientLine.style.display = "none"; }
+  const cashierLine = document.getElementById("sm-cashier-line");
+  if (s.cashier_name) { cashierLine.style.display = "flex"; document.getElementById("sm-cashier").textContent = s.cashier_name; }
+  else { cashierLine.style.display = "none"; }
+  document.getElementById("sm-status").textContent = s.status === "completed" ? "Encaissée" : "Annulée";
+  document.getElementById("sm-download-pdf").href = `/api/sales/${s.id}/ticket.pdf`;
+  document.getElementById("sm-cancel-reason").value = "";
+
+  const cancelSection = document.getElementById("sm-cancel-section");
+  const cancelledInfo = document.getElementById("sm-cancelled-info");
+  const cancelBtn = document.getElementById("sm-btn-cancel");
+  if (s.status === "cancelled") {
+    cancelSection.style.display = "none";
+    cancelBtn.style.display = "none";
+    cancelledInfo.style.display = "block";
+    cancelledInfo.textContent = `Annulée le ${parseApiDate(s.cancelled_at).toLocaleString('fr-FR')}` + (s.cancel_reason ? ` — ${s.cancel_reason}` : "");
+  } else {
+    cancelSection.style.display = "block";
+    cancelBtn.style.display = "inline-block";
+    cancelledInfo.style.display = "none";
+  }
+  saleModal().show();
+}
+
+async function doCancel() {
+  if (!CURRENT) return;
+  if (!await confirmDialog({ title: "Annuler la vente", message: `Annuler la vente n°${CURRENT.id} ? Le stock éventuellement décompté sera restitué. Cette action est irréversible.`, confirmLabel: "Annuler la vente", cancelLabel: "Retour", danger: true })) return;
+  const reason = document.getElementById("sm-cancel-reason").value.trim();
+  try {
+    await apiFetch(`/api/sales/${CURRENT.id}/cancel`, { method: "POST", body: JSON.stringify({ reason }) });
+    showToast("Vente annulée.");
+    bootstrap.Modal.getInstance(document.getElementById("saleModal")).hide();
+    loadSales();
+  } catch (e) { showToast(e.message, "error"); }
+}
+
+init();
+</script>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Erreur {{ code }}{% endblock %}
+{% block content %}
+<div class="empty-state" style="padding-top:12vh;">
+  <div class="display" style="font-size:3.2rem; color:var(--accent); line-height:1;">{{ code }}</div>
+  <h2 class="h4 mt-2">{{ message }}</h2>
+  <p class="mb-4">Revenez à la caisse pour continuer.</p>
+  <a href="{{ url_for('pos_screen') }}" class="btn btn-accent">Retour à la caisse</a>
+</div>
+{% endblock %}

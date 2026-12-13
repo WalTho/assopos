@@ -1,0 +1,262 @@
+{% extends "base.html" %}
+{% block title %}Tickets en attente{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Tickets en attente</h1>
+</div>
+<div id="parked-list" class="row g-3"></div>
+
+<!-- Modale encaissement d'un ticket en attente -->
+<div class="modal fade" id="completeModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Encaisser le ticket n°<span id="cm-sale-id"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div id="cm-step-1">
+          <div class="mb-3">
+            <label class="form-label">Moyen de paiement</label>
+            <select class="form-select" id="cm-payment-method">
+              <option value="especes">Espèces</option>
+              <option value="carte">Carte bancaire</option>
+              <option value="cheque">Chèque</option>
+              <option value="virement">Virement</option>
+              <option value="autre">Autre</option>
+            </select>
+          </div>
+          <div class="mb-3" id="cm-cash-section" style="display:none;">
+            <label class="form-label">Montant reçu</label>
+            <input type="number" step="0.01" min="0" inputmode="decimal" class="form-control form-control-lg mono mb-2" id="cm-cash-received" placeholder="0.00">
+            <div class="quick-cash-row" id="cm-cash-quick-buttons"></div>
+            <div class="change-due-box" id="cm-cash-change-box">
+              <span class="cd-label">Monnaie à rendre</span>
+              <span class="cd-value price" id="cm-cash-change">—</span>
+            </div>
+          </div>
+        </div>
+        <div id="cm-step-2" style="display:none;">
+          <p class="text-muted small mb-2">Vérifiez avant de valider — cette action est définitive.</p>
+          <div class="token-reminder-box" id="cm-tokens-box" style="display:none;">
+            <div class="token-reminder-title">🎟️ Jetons à remettre au client</div>
+            <div id="cm-tokens-list"></div>
+          </div>
+          <div class="confirm-recap">
+            <div class="cr-line cr-total"><span>Total</span><span class="mono" id="cm-confirm-total">—</span></div>
+            <div class="cr-line"><span>Paiement</span><span class="mono" id="cm-confirm-payment">—</span></div>
+            <div class="cr-line" id="cm-confirm-cash-line" style="display:none;"><span>Reçu / Monnaie</span><span class="mono" id="cm-confirm-cash">—</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" data-bs-dismiss="modal" id="cm-btn-cancel">Annuler</button>
+        <button class="btn btn-ghost-ink" id="cm-btn-back" style="display:none;">← Retour</button>
+        <button class="btn btn-accent" id="cm-btn-next">Vérifier</button>
+        <button class="btn btn-accent" id="cm-btn-confirm" style="display:none;">✔ Valider l'encaissement</button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script>
+let SETTINGS = {};
+let CURRENT_SALE = null;
+let PARKED_SALES = [];
+let PRODUCTS = [];
+let EVENT_SOURCE = null;
+let POLL_TIMER = null;
+const completeModal = () => new bootstrap.Modal(document.getElementById("completeModal"));
+
+function round2(v) { return Math.round(v * 100) / 100; }
+
+function connectStream() {
+  if (EVENT_SOURCE) EVENT_SOURCE.close();
+  EVENT_SOURCE = new EventSource("/api/kitchen/stream");
+  EVENT_SOURCE.onmessage = () => loadParked();
+  EVENT_SOURCE.onerror = () => {
+    // Le navigateur retente automatiquement la connexion ; le sondage de secours
+    // (POLL_TIMER) prend le relais entre-temps.
+  };
+}
+
+async function loadParked() {
+  SETTINGS = await apiFetch("/api/settings");
+  if (PRODUCTS.length === 0) PRODUCTS = await apiFetch("/api/products");
+  const sales = await apiFetch("/api/sales/parked");
+  PARKED_SALES = sales;
+  const wrap = document.getElementById("parked-list");
+  wrap.innerHTML = "";
+  if (sales.length === 0) {
+    wrap.innerHTML = `<div class="empty-state w-100">🧾<br>Aucun ticket en attente pour le moment.<br><small>Les tickets mis en attente depuis la Caisse apparaîtront ici.</small></div>`;
+    return;
+  }
+  sales.forEach(s => {
+    const col = document.createElement("div");
+    col.className = "col-md-6 col-lg-4";
+    const itemsHtml = s.items.map(i => `<div class="d-flex justify-content-between gap-3 small mb-1"><span>${i.qty}× ${escapeHtml(i.name)}${i.note ? `<br><span class="text-muted">📝 ${escapeHtml(i.note)}</span>` : ""}</span><span>${formatMoney(i.subtotal, SETTINGS.currency_symbol)}</span></div>`).join("");
+    col.innerHTML = `
+      <div class="card-soft p-3 h-100 d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <strong>Ticket n°${s.id}</strong>
+          <span class="price">${formatMoney(s.total, SETTINGS.currency_symbol)}</span>
+        </div>
+        ${s.client_name ? `<div class="parked-client-badge">👤 ${escapeHtml(s.client_name)}</div>` : ""}
+        <div class="text-muted small mb-2">${parseApiDate(s.created_at).toLocaleString('fr-FR')}</div>
+        <div class="flex-fill mb-3">${itemsHtml}</div>
+        <div class="parked-actions">
+          <button class="btn btn-accent parked-pay" data-complete="${s.id}">Encaisser ${formatMoney(s.total, SETTINGS.currency_symbol)}</button>
+          <a class="btn btn-ghost-ink" href="/?edit=${s.id}">✏️ Modifier</a>
+          <button class="btn btn-ghost-ink btn-danger-soft" data-del="${s.id}">Supprimer</button>
+        </div>
+      </div>`;
+    wrap.appendChild(col);
+  });
+  wrap.querySelectorAll("[data-complete]").forEach(btn => {
+    btn.addEventListener("click", () => openCompleteModal(parseInt(btn.dataset.complete)));
+  });
+  wrap.querySelectorAll("[data-del]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      if (!await confirmDialog({ title: "Supprimer le ticket", message: "Supprimer définitivement ce ticket en attente ? Cette action est irréversible.", confirmLabel: "Supprimer", danger: true })) return;
+      try {
+        await apiFetch(`/api/sales/${btn.dataset.del}`, { method: "DELETE" });
+        showToast("Ticket supprimé.");
+      } catch (e) { showToast(e.message, "error"); }
+      loadParked();
+    });
+  });
+}
+
+function openCompleteModal(saleId) {
+  const sale = PARKED_SALES.find(s => s.id === saleId);
+  CURRENT_SALE = { id: saleId, total: sale.total, items: sale.items };
+  document.getElementById("cm-sale-id").textContent = saleId;
+  document.getElementById("cm-payment-method").value = "especes";
+  document.getElementById("cm-cash-received").value = "";
+  onCmPaymentChange();
+  goCmStep1();
+  completeModal().show();
+}
+
+function goCmStep1() {
+  document.getElementById("cm-step-1").style.display = "block";
+  document.getElementById("cm-step-2").style.display = "none";
+  document.getElementById("cm-btn-next").style.display = "inline-block";
+  document.getElementById("cm-btn-confirm").style.display = "none";
+  document.getElementById("cm-btn-back").style.display = "none";
+  document.getElementById("cm-btn-cancel").style.display = "inline-block";
+}
+
+function goCmStep2() {
+  const method = document.getElementById("cm-payment-method").value;
+  if (method === "especes" && document.getElementById("cm-cash-received").value) {
+    const received = parseFloat(document.getElementById("cm-cash-received").value);
+    if (received < CURRENT_SALE.total) { showToast("Le montant reçu est inférieur au total.", "error"); return; }
+  }
+  const labels = { especes: "Espèces", carte: "Carte bancaire", cheque: "Chèque", virement: "Virement", autre: "Autre" };
+  document.getElementById("cm-confirm-total").textContent = formatMoney(CURRENT_SALE.total, SETTINGS.currency_symbol);
+  document.getElementById("cm-confirm-payment").textContent = labels[method] || method;
+  const cashLine = document.getElementById("cm-confirm-cash-line");
+  if (method === "especes" && document.getElementById("cm-cash-received").value) {
+    const received = parseFloat(document.getElementById("cm-cash-received").value);
+    cashLine.style.display = "flex";
+    document.getElementById("cm-confirm-cash").textContent =
+      `${formatMoney(received, SETTINGS.currency_symbol)} / ${formatMoney(round2(received - CURRENT_SALE.total), SETTINGS.currency_symbol)}`;
+  } else {
+    cashLine.style.display = "none";
+  }
+
+  const catIds = (SETTINGS.kitchen_category_ids || "").split(",").map(v => v.trim()).filter(Boolean);
+  const tokenTotals = {};
+  if (catIds.length && CURRENT_SALE.items) {
+    CURRENT_SALE.items.forEach(item => {
+      const product = PRODUCTS.find(p => p.id === item.product_id);
+      if (product && catIds.includes(String(product.category_id))) {
+        tokenTotals[item.name] = (tokenTotals[item.name] || 0) + item.qty;
+      }
+    });
+  }
+  const tokenEntries = Object.entries(tokenTotals);
+  const tokensBox = document.getElementById("cm-tokens-box");
+  if (tokenEntries.length) {
+    tokensBox.style.display = "block";
+    document.getElementById("cm-tokens-list").innerHTML = tokenEntries.map(([name, qty]) =>
+      `<div class="token-reminder-line"><span>${escapeHtml(name)}</span><span>${qty}×</span></div>`
+    ).join("");
+  } else {
+    tokensBox.style.display = "none";
+  }
+
+  document.getElementById("cm-step-1").style.display = "none";
+  document.getElementById("cm-step-2").style.display = "block";
+  document.getElementById("cm-btn-next").style.display = "none";
+  document.getElementById("cm-btn-confirm").style.display = "inline-block";
+  document.getElementById("cm-btn-back").style.display = "inline-block";
+  document.getElementById("cm-btn-cancel").style.display = "none";
+}
+
+function onCmPaymentChange() {
+  const isCash = document.getElementById("cm-payment-method").value === "especes";
+  document.getElementById("cm-cash-section").style.display = isCash ? "block" : "none";
+  if (isCash) renderCmQuickButtons();
+  updateCmChange();
+}
+
+function renderCmQuickButtons() {
+  const wrap = document.getElementById("cm-cash-quick-buttons");
+  const total = CURRENT_SALE.total;
+  const rounded = Math.ceil(total) || 1;
+  const suggestions = Array.from(new Set([
+    total, rounded,
+    rounded % 5 === 0 ? rounded : rounded + (5 - rounded % 5),
+    rounded % 10 === 0 ? rounded : rounded + (10 - rounded % 10),
+  ])).filter(v => v >= total && v > 0).sort((a, b) => a - b).slice(0, 4);
+  wrap.innerHTML = "";
+  suggestions.forEach(v => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = formatMoney(v, SETTINGS.currency_symbol);
+    btn.onclick = () => { document.getElementById("cm-cash-received").value = v.toFixed(2); updateCmChange(); };
+    wrap.appendChild(btn);
+  });
+}
+
+function updateCmChange() {
+  const received = parseFloat(document.getElementById("cm-cash-received").value || "");
+  const box = document.getElementById("cm-cash-change-box");
+  const valueEl = document.getElementById("cm-cash-change");
+  if (isNaN(received)) { valueEl.textContent = "—"; box.classList.remove("insufficient"); return; }
+  const diff = received - CURRENT_SALE.total;
+  if (diff < 0) {
+    box.classList.add("insufficient");
+    valueEl.textContent = `manque ${formatMoney(-diff, SETTINGS.currency_symbol)}`;
+  } else {
+    box.classList.remove("insufficient");
+    valueEl.textContent = formatMoney(diff, SETTINGS.currency_symbol);
+  }
+}
+
+document.getElementById("cm-payment-method").addEventListener("change", onCmPaymentChange);
+document.getElementById("cm-cash-received").addEventListener("input", updateCmChange);
+document.getElementById("cm-btn-next").addEventListener("click", goCmStep2);
+document.getElementById("cm-btn-back").addEventListener("click", goCmStep1);
+document.getElementById("cm-btn-confirm").addEventListener("click", async () => {
+  const payload = { payment_method: document.getElementById("cm-payment-method").value };
+  if (payload.payment_method === "especes" && document.getElementById("cm-cash-received").value) {
+    payload.amount_received = parseFloat(document.getElementById("cm-cash-received").value);
+  }
+  try {
+    await apiFetch(`/api/sales/${CURRENT_SALE.id}/complete`, { method: "POST", body: JSON.stringify(payload) });
+    bootstrap.Modal.getInstance(document.getElementById("completeModal")).hide();
+    showToast("Ticket encaissé.");
+    loadParked();
+  } catch (e) { showToast(e.message, "error"); }
+});
+
+loadParked();
+connectStream();
+// Sondage de secours en plus du flux temps réel, en cas de coupure de connexion.
+POLL_TIMER = setInterval(loadParked, 20000);
+</script>
+{% endblock %}

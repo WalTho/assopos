@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+{% block title %}Cuisine{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>🍳 Écran cuisine</h1>
+  <div class="d-flex align-items-center gap-3 flex-wrap">
+    <a href="{{ url_for('kitchen_history_page') }}" class="btn btn-ghost-ink btn-sm">📊 Historique du jour</a>
+    <div class="form-check form-switch mb-0">
+      <input class="form-check-input" type="checkbox" id="sound-toggle" checked>
+      <label class="form-check-label small" for="sound-toggle">🔔 Son nouvelle commande</label>
+    </div>
+    <button class="btn btn-accent btn-sm" id="btn-fullscreen" style="display:none;">⛶ Plein écran</button>
+    <span class="text-muted small" id="last-refresh"></span>
+  </div>
+</div>
+
+<div id="sound-unlock-hint" class="alert alert-light border small mb-3" style="cursor:pointer;">
+  🔔 Touchez l'écran une fois pour activer le son des nouvelles commandes.
+</div>
+
+<div id="kitchen-no-category" class="empty-state" style="display:none;">
+  🍳<br>Aucune catégorie n'est configurée pour la cuisine.<br>
+  {% if not auth_enabled or session_role == 'admin' %}
+  <a href="{{ url_for('settings_page') }}">Choisissez les catégories concernées dans Paramètres</a>.
+  {% else %}
+  Demandez à un administrateur de les configurer dans Paramètres.
+  {% endif %}
+</div>
+
+<div class="kitchen-board" id="kitchen-board" style="display:none;">
+  <div class="batch-summary-wrap" id="batch-summary-wrap" style="display:none;">
+    <div class="kitchen-col-head">
+      <h2>🔢 À préparer en série <span class="text-muted small fw-normal">(cumul de toutes les commandes en attente)</span></h2>
+      <button type="button" class="btn btn-ghost-ink btn-sm" id="btn-toggle-batch">Masquer</button>
+    </div>
+    <div class="batch-summary-grid" id="batch-summary-grid"></div>
+  </div>
+
+  <div class="kitchen-search-wrap">
+    <input type="text" id="kitchen-search" class="form-control form-control-lg" placeholder="🔎 Chercher un client par nom ou n° de ticket...">
+  </div>
+
+  <div>
+    <div class="kitchen-col-head">
+      <h2>🔥 À préparer</h2>
+      <span class="count-badge" id="count-pending">0</span>
+    </div>
+    <div class="kitchen-cards" id="col-pending"></div>
+  </div>
+  <div>
+    <div class="kitchen-col-head ready">
+      <h2>✅ Prêtes</h2>
+      <div class="d-flex align-items-center gap-2">
+        <span class="count-badge" id="count-ready">0</span>
+        <button class="btn btn-ghost-ink btn-sm" id="btn-clear-ready">Tout retirer</button>
+      </div>
+    </div>
+    <div class="kitchen-cards" id="col-ready"></div>
+  </div>
+</div>
+
+<audio id="new-order-sound" preload="auto">
+  <source src="data:audio/wav;base64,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" type="audio/wav">
+</audio>
+
+{% endblock %}
+{% block extra_scripts %}
+<script>
+let SETTINGS = {};
+let POLL_TIMER = null;
+let TICK_TIMER = null;
+let KNOWN_PENDING_IDS = new Set();
+let FIRST_LOAD = true;
+let SOUND_UNLOCKED = false;
+let EVENT_SOURCE = null;
+let ALL_ORDERS = [];
+
+async function init() {
+  SETTINGS = await apiFetch("/api/settings");
+  document.getElementById("btn-clear-ready").addEventListener("click", clearReady);
+  document.getElementById("btn-toggle-batch").addEventListener("click", toggleBatchSummary);
+  document.getElementById("kitchen-search").addEventListener("input", () => renderAll());
+  setupFullscreenButton("btn-fullscreen", SETTINGS);
+  document.addEventListener("click", unlockSoundOnce, { once: true });
+  await loadOrders();
+  connectStream();
+  // Sondage de secours (en plus du flux temps réel) en cas de coupure de connexion.
+  POLL_TIMER = setInterval(loadOrders, 15000);
+  // Rafraîchit juste les chronos affichés toutes les 15s, sans re-fetch réseau
+  TICK_TIMER = setInterval(updateAllTimers, 15000);
+}
+
+function toggleBatchSummary() {
+  const grid = document.getElementById("batch-summary-grid");
+  const btn = document.getElementById("btn-toggle-batch");
+  const hidden = grid.style.display === "none";
+  grid.style.display = hidden ? "grid" : "none";
+  btn.textContent = hidden ? "Masquer" : "Afficher";
+}
+
+// Les navigateurs bloquent la lecture audio automatique tant qu'aucune interaction
+// utilisateur n'a eu lieu sur la page. On "débloque" donc le son au tout premier
+// clic (n'importe où sur l'écran), ce qui autorise ensuite les lectures déclenchées
+// automatiquement par l'arrivée d'une nouvelle commande.
+function unlockSoundOnce() {
+  const el = document.getElementById("new-order-sound");
+  const hint = document.getElementById("sound-unlock-hint");
+  el.volume = 0;
+  el.play().then(() => {
+    el.pause();
+    el.currentTime = 0;
+    el.volume = 1;
+    SOUND_UNLOCKED = true;
+    if (hint) hint.style.display = "none";
+  }).catch(() => {
+    el.volume = 1;
+    if (hint) hint.style.display = "none";
+  });
+}
+
+function connectStream() {
+  if (EVENT_SOURCE) EVENT_SOURCE.close();
+  EVENT_SOURCE = new EventSource("/api/kitchen/stream");
+  EVENT_SOURCE.onmessage = () => loadOrders();
+  EVENT_SOURCE.onerror = () => {
+    // Le navigateur retente automatiquement la connexion ; le sondage de secours
+    // (POLL_TIMER) prend le relais entre-temps.
+  };
+}
+
+function elapsedMinutes(dateStr) {
+  return Math.max(0, (Date.now() - parseApiDate(dateStr).getTime()) / 60000);
+}
+function elapsedLabel(dateStr) {
+  const mins = Math.round(elapsedMinutes(dateStr));
+  return mins <= 0 ? "à l'instant" : `${mins} min`;
+}
+function urgencyClass(dateStr) {
+  const mins = elapsedMinutes(dateStr);
+  if (mins >= 12) return "urgency-late";
+  if (mins >= 6) return "urgency-warn";
+  return "urgency-ok";
+}
+
+function playNewOrderSound() {
+  if (!document.getElementById("sound-toggle").checked) return;
+  const el = document.getElementById("new-order-sound");
+  el.currentTime = 0;
+  el.play().catch(() => {});
+}
+
+async function loadOrders() {
+  const orders = await apiFetch(`/api/kitchen/orders`);
+  ALL_ORDERS = orders;
+  document.getElementById("last-refresh").textContent = "Mis à jour à " + new Date().toLocaleTimeString('fr-FR');
+
+  const noCat = document.getElementById("kitchen-no-category");
+  const board = document.getElementById("kitchen-board");
+
+  if (!SETTINGS.kitchen_category_ids) {
+    noCat.style.display = "block";
+    board.style.display = "none";
+    return;
+  }
+  noCat.style.display = "none";
+  board.style.display = "grid";
+
+  const pendingAll = orders.filter(o => o.kitchen_status === "pending");
+
+  // Détection de nouvelles commandes pour le son d'alerte
+  const currentIds = new Set(pendingAll.map(o => o.id));
+  if (!FIRST_LOAD) {
+    const hasNew = pendingAll.some(o => !KNOWN_PENDING_IDS.has(o.id));
+    if (hasNew) playNewOrderSound();
+  }
+  KNOWN_PENDING_IDS = currentIds;
+  FIRST_LOAD = false;
+
+  renderAll();
+}
+
+function matchesSearch(order, term) {
+  if (!term) return true;
+  term = term.toLowerCase();
+  if (String(order.id).includes(term)) return true;
+  if (order.client_name && order.client_name.toLowerCase().includes(term)) return true;
+  return false;
+}
+
+function renderAll() {
+  const term = document.getElementById("kitchen-search").value.trim();
+  const pendingAll = ALL_ORDERS.filter(o => o.kitchen_status === "pending");
+  const readyAll = ALL_ORDERS.filter(o => o.kitchen_status === "ready");
+  const pending = pendingAll.filter(o => matchesSearch(o, term));
+  const ready = readyAll.filter(o => matchesSearch(o, term));
+
+  document.getElementById("count-pending").textContent = pending.length;
+  document.getElementById("count-ready").textContent = ready.length;
+
+  // La liste de préparation en série reste toujours le cumul total (non filtré
+  // par la recherche) — elle sert à voir combien préparer, pas à chercher un ticket.
+  renderBatchSummary([...pendingAll, ...readyAll]);
+  renderColumn("col-pending", pending, false);
+  renderColumn("col-ready", ready, true);
+}
+
+function renderBatchSummary(orders) {
+  const wrap = document.getElementById("batch-summary-wrap");
+  const totals = {};
+  orders.forEach(o => {
+    o.items.forEach(i => {
+      if (i.served) return; // déjà remis, ne compte plus dans ce qu'il reste à préparer/donner
+      totals[i.name] = (totals[i.name] || 0) + i.qty;
+    });
+  });
+  const entries = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+  if (entries.length === 0) {
+    wrap.style.display = "none";
+    return;
+  }
+  wrap.style.display = "block";
+  document.getElementById("batch-summary-grid").innerHTML = entries.map(([name, qty]) => `
+    <div class="batch-summary-item">
+      <div class="bs-qty">${qty}×</div>
+      <div class="bs-name">${escapeHtml(name)}</div>
+    </div>`
+  ).join("");
+}
+
+function renderColumn(elementId, orders, isReadyCol) {
+  const wrap = document.getElementById(elementId);
+  if (orders.length === 0) {
+    wrap.innerHTML = `<div class="kitchen-empty-col">${isReadyCol ? "Aucune commande prête pour l'instant." : "Rien à préparer 🎉"}</div>`;
+    return;
+  }
+  wrap.innerHTML = "";
+  orders.forEach(o => {
+    const card = document.createElement("div");
+    const urgency = isReadyCol ? "" : urgencyClass(o.created_at);
+    card.className = "kitchen-card " + (isReadyCol ? "is-ready" : urgency);
+    card.dataset.saleId = o.id;
+    card.dataset.createdAt = o.created_at;
+    const itemsHtml = o.items.map(i => `
+      <button type="button" class="kc-item ${i.served ? 'is-given' : ''}" data-item-id="${i.id}">
+        <span class="kc-item-check">✔</span>
+        <span class="kc-qty">${i.qty}×</span>
+        <span class="kc-item-label">${escapeHtml(i.name)}${i.note ? `<div class="kc-item-note">📝 ${escapeHtml(i.note)}</div>` : ""}</span>
+      </button>
+    `).join("");
+    card.innerHTML = `
+      <div class="kitchen-card-head">
+        <span class="kc-id">Ticket n°${o.id}</span>
+        <span class="kc-time" data-timer>${isReadyCol ? "Prête" : elapsedLabel(o.created_at)}</span>
+      </div>
+      ${o.client_name ? `<div class="kc-client">${escapeHtml(o.client_name)}</div>` : ""}
+      ${o.status === "parked" ? `<div class="kc-unpaid-badge">💳 Paiement en attente</div>` : ""}
+      <div class="kc-items">${itemsHtml}</div>
+      <div class="kc-actions">
+        ${isReadyCol
+          ? `<button class="kc-btn-undo" data-pending="${o.id}">↩ Reprendre</button>
+             <button class="kc-btn-remove" data-served="${o.id}">✖ Retirer</button>`
+          : `<button class="kc-btn-ready" data-ready="${o.id}">✔ Marquer prête</button>`}
+      </div>`;
+    wrap.appendChild(card);
+  });
+
+  wrap.querySelectorAll("[data-ready]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      try {
+        await apiFetch(`/api/kitchen/orders/${btn.dataset.ready}/ready`, { method: "POST" });
+      } catch (err) { showToast(err.message, "error"); }
+      loadOrders();
+    });
+  });
+  wrap.querySelectorAll("[data-pending]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      try {
+        await apiFetch(`/api/kitchen/orders/${btn.dataset.pending}/pending`, { method: "POST" });
+      } catch (err) { showToast(err.message, "error"); }
+      loadOrders();
+    });
+  });
+  wrap.querySelectorAll("[data-served]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      try {
+        await apiFetch(`/api/kitchen/orders/${btn.dataset.served}/served`, { method: "POST" });
+      } catch (err) { showToast(err.message, "error"); }
+      loadOrders();
+    });
+  });
+  wrap.querySelectorAll("[data-item-id]").forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      const nowGiven = !btn.classList.contains("is-given");
+      try {
+        await apiFetch(`/api/kitchen/items/${btn.dataset.itemId}/serve`, {
+          method: "POST", body: JSON.stringify({ served: nowGiven }),
+        });
+        loadOrders();
+      } catch (err) { showToast(err.message, "error"); }
+    });
+  });
+}
+
+function updateAllTimers() {
+  document.querySelectorAll("#col-pending .kitchen-card").forEach(card => {
+    const createdAt = card.dataset.createdAt;
+    const timeEl = card.querySelector("[data-timer]");
+    if (timeEl) timeEl.textContent = elapsedLabel(createdAt);
+    const urgency = urgencyClass(createdAt);
+    card.classList.remove("urgency-ok", "urgency-warn", "urgency-late");
+    card.classList.add(urgency);
+  });
+}
+
+async function clearReady() {
+  const readyCount = ALL_ORDERS.filter(o => o.kitchen_status === "ready").length;
+  if (readyCount === 0) { showToast("Aucune commande prête à retirer."); return; }
+  if (!await confirmDialog({ title: "Retirer les commandes prêtes", message: `Retirer les ${readyCount} commande(s) prête(s) de l'écran ?`, confirmLabel: "Retirer" })) return;
+  const res = await apiFetch(`/api/kitchen/orders/clear-ready`, { method: "POST" });
+  if (res && res.count) showToast(`${res.count} commande(s) retirée(s).`);
+  loadOrders();
+}
+
+init();
+</script>
+{% endblock %}

@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Clients{% endblock %}
+{% block content %}
+<div class="topbar">
+  <h1>Clients</h1>
+  <button class="btn btn-accent" id="btn-new-client">+ Client</button>
+</div>
+
+<input type="text" id="client-search" class="form-control mb-3" placeholder="Rechercher un client…" aria-label="Rechercher un client" style="max-width:320px;">
+
+<div class="card-soft p-0">
+  <table class="table-clean">
+    <thead>
+      <tr><th>Nom</th><th class="d-none d-sm-table-cell">Catégorie</th><th class="d-none d-md-table-cell">E-mail</th><th class="d-none d-lg-table-cell">Téléphone</th><th class="d-none d-sm-table-cell">Achats</th><th class="text-end">Total dépensé</th><th class="d-none d-lg-table-cell"><span class="visually-hidden">Modifier</span></th></tr>
+    </thead>
+    <tbody id="clients-tbody"></tbody>
+  </table>
+</div>
+
+<!-- Modale client -->
+<div class="modal fade" id="clientModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="clientModalTitle">Nouveau client</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="cl-id">
+        <div class="mb-3">
+          <label class="form-label">Nom</label>
+          <input type="text" class="form-control" id="cl-name">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Catégorie</label>
+          <select class="form-select" id="cl-category">
+            <option value="client">Client</option>
+            <option value="staff">Staff</option>
+            <option value="artiste">Artiste</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">E-mail</label>
+          <input type="email" class="form-control" id="cl-email">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Téléphone</label>
+          <input type="text" class="form-control" id="cl-phone">
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Notes</label>
+          <textarea class="form-control" id="cl-notes" rows="2"></textarea>
+        </div>
+        <div id="cl-history"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" id="btn-delete-client" style="margin-right:auto;">Supprimer</button>
+        <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Annuler</button>
+        <button class="btn btn-accent" id="btn-save-client">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modale détail d'un ticket (depuis l'historique client) -->
+<div class="modal fade" id="clientSaleModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">Ticket n°<span id="csm-id"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="confirm-recap mb-3" id="csm-items"></div>
+        <div class="confirm-recap">
+          <div class="cr-line cr-total"><span>Total</span><span class="mono" id="csm-total">—</span></div>
+          <div class="cr-line"><span>Paiement</span><span class="mono" id="csm-payment">—</span></div>
+          <div class="cr-line" id="csm-discount-line" style="display:none;"><span>Réduction</span><span class="mono" id="csm-discount">—</span></div>
+          <div class="cr-line"><span>Date</span><span class="mono" id="csm-date">—</span></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost-ink" data-bs-dismiss="modal">Fermer</button>
+        <a class="btn btn-accent" id="csm-download-pdf" target="_blank">📄 Ticket PDF</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/clients.js') }}"></script>
+{% endblock %}
