@@ -5,6 +5,8 @@
 **La caisse web pensée pour les associations et les événements.**
 *A touch-friendly point-of-sale web app for associations: till, live kitchen screen, e-mailed receipts and sales reports.*
 
+[![CI](https://github.com/WalTho/pos_asso/actions/workflows/ci.yml/badge.svg)](https://github.com/WalTho/pos_asso/actions/workflows/ci.yml)
+[![Dernière version](https://img.shields.io/github/v/release/WalTho/pos_asso?style=flat-square&color=b08d57&label=version)](https://github.com/WalTho/pos_asso/releases/latest)
 ![Python](https://img.shields.io/badge/Python-3.9%2B-3776AB?style=flat-square&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.1-000000?style=flat-square&logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-local-003B57?style=flat-square&logo=sqlite&logoColor=white)
@@ -46,7 +48,17 @@ Vos données restent chez vous, dans un fichier local.
 
 > Les captures utilisent les données de démonstration fournies (`seed_demo.py`) : association, clients et e-mails entièrement fictifs.
 
-## Essayer en 2 minutes
+## Télécharger (Windows)
+
+La [dernière version](https://github.com/WalTho/pos_asso/releases/latest) contient :
+
+- **`CaisseAsso-…-windows.zip`** : décompressez le dossier entier, double-cliquez sur `CaisseAsso.exe`. Le serveur démarre et la caisse s'ouvre dans votre navigateur (fermez la fenêtre noire pour l'arrêter). Vos données (`instance/`, `tickets/`) sont créées à côté de l'exécutable : copiez ces dossiers pour sauvegarder ou mettre à jour.
+- **`pos_asso-…-source.zip`** : le code source.
+- **`SHA256SUMS.txt`** : les sommes de contrôle.
+
+Windows peut afficher un avertissement « SmartScreen » car l'exécutable n'est pas signé : choisissez « Informations complémentaires » puis « Exécuter quand même ».
+
+## Essayer depuis le code source (2 minutes)
 
 ```bash
 git clone https://github.com/WalTho/pos_asso.git

@@ -25,8 +25,11 @@ from utils.tz import utc_to_local, local_to_utc, local_day_range_utc, iso_utc
 from utils.export_import import export_all_data, import_all_data
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
-TICKETS_DIR = os.path.join(BASE_DIR, "tickets")
+# Dossier des données (base, sauvegardes, tickets PDF). Par défaut : à côté du code ;
+# POS_DATA_DIR permet de le déplacer (utilisé par la version exécutable, voir launcher.py).
+DATA_DIR = os.environ.get("POS_DATA_DIR") or BASE_DIR
+INSTANCE_DIR = os.path.join(DATA_DIR, "instance")
+TICKETS_DIR = os.path.join(DATA_DIR, "tickets")
 os.makedirs(INSTANCE_DIR, exist_ok=True)
 os.makedirs(TICKETS_DIR, exist_ok=True)
 
