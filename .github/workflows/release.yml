@@ -36,7 +36,7 @@ jobs:
           pyinstaller --noconfirm --name CaisseAsso
           --add-data "templates;templates" --add-data "static;static"
           --collect-submodules sqlalchemy.dialects.sqlite
-          --distpath build_out/dist --workpath build_out/work --specpath build_out
+          --distpath build_out/dist --workpath build_out/work
           launcher.py
       - name: Package
         shell: pwsh
