@@ -1,4 +1,4 @@
-# Caisse Asso — product notes (this app only)
+# AssoPOS — product notes (this app only)
 
 Not related to the developer portfolio PRODUCT.md at the repo root.
 

@@ -18,7 +18,7 @@ def main():
     host = os.environ.get("POS_HOST", "127.0.0.1")
     port = int(os.environ.get("POS_PORT", "5000"))
     url = f"http://{'localhost' if host in ('0.0.0.0', '127.0.0.1') else host}:{port}"
-    print(f"Caisse Asso est lancée : {url}  (fermez cette fenêtre pour arrêter)")
+    print(f"AssoPOS est lancée : {url}  (fermez cette fenêtre pour arrêter)")
     if os.environ.get("POS_NO_BROWSER") != "1":
         threading.Timer(1.5, webbrowser.open, args=[url]).start()
     app.run(host=host, port=port, debug=False, threaded=True)
