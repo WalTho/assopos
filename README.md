@@ -99,10 +99,6 @@ l'application n'écoute que sur l'ordinateur lui-même (réglage prudent).
   réseau Wi-Fi** : lancez l'application en l'ouvrant au réseau local, puis ouvrez
   `http://ADRESSE-IP-DE-L-ORDINATEUR:5000`
 
-**Version Windows (exe)** : double-cliquez sur `AssoPOS-reseau.bat` (à côté de `AssoPOS.exe`). La fenêtre affiche l'adresse à saisir sur le téléphone. Si Windows demande d'autoriser l'accès réseau, acceptez pour les réseaux privés.
-
-**Depuis le code source** :
-
 ```bash
 POS_HOST=0.0.0.0 python app.py            # Windows (PowerShell) : $env:POS_HOST="0.0.0.0"; python app.py
 POS_PORT=5050 python app.py               # changer de port
