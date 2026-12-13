@@ -5,72 +5,83 @@
   <h1>Rapports de vente</h1>
 </div>
 
-<div class="card-soft p-3 mb-4">
-  <div class="row g-2 align-items-end">
-    <div class="col-auto">
-      <label class="form-label">Période rapide</label><br>
-      <div class="btn-group" role="group" id="quick-range">
-        <button class="btn btn-ghost-ink btn-sm" data-days="1">Aujourd'hui</button>
-        <button class="btn btn-ghost-ink btn-sm" data-days="7">7 jours</button>
-        <button class="btn btn-ghost-ink btn-sm" data-days="30">30 jours</button>
-        <button class="btn btn-ghost-ink btn-sm" data-days="365">1 an</button>
-      </div>
-    </div>
-    <div class="col-auto">
-      <label class="form-label">Du</label>
-      <input type="date" class="form-control" id="range-start">
-    </div>
-    <div class="col-auto">
-      <label class="form-label">Au</label>
-      <input type="date" class="form-control" id="range-end">
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-accent" id="btn-run-report">Actualiser</button>
-    </div>
-    <div class="col-auto ms-auto">
-      <button class="btn btn-ghost-ink" id="btn-export-csv">⬇ Export CSV</button>
+<div class="card-soft filters">
+  <div class="field grow">
+    <span class="form-label" id="qr-label">Période rapide</span>
+    <div class="btn-group" role="group" id="quick-range" aria-labelledby="qr-label">
+      <button class="btn btn-ghost-ink btn-sm" data-days="1">Aujourd'hui</button>
+      <button class="btn btn-ghost-ink btn-sm" data-days="7">7 jours</button>
+      <button class="btn btn-ghost-ink btn-sm" data-days="30">30 jours</button>
+      <button class="btn btn-ghost-ink btn-sm" data-days="365">1 an</button>
     </div>
   </div>
+  <div class="field">
+    <label class="form-label" for="range-start">Du</label>
+    <input type="date" class="form-control" id="range-start">
+  </div>
+  <div class="field">
+    <label class="form-label" for="range-end">Au</label>
+    <input type="date" class="form-control" id="range-end">
+  </div>
+  <button class="btn btn-accent" id="btn-run-report">Actualiser</button>
+  <button class="btn btn-ghost-ink ms-auto" id="btn-export-csv"><svg class="ic "><use href="#i-down"/></svg>Export CSV</button>
 </div>
 
-<div class="row g-3 mb-4">
-  <div class="col-6 col-md-3">
-    <div class="stat-card"><div class="stat-label">Chiffre d'affaires</div><div class="stat-value" id="stat-ca">—</div></div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="stat-card"><div class="stat-label">Ventes</div><div class="stat-value" id="stat-nb">—</div></div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="stat-card"><div class="stat-label">Panier moyen</div><div class="stat-value" id="stat-avg">—</div></div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="stat-card"><div class="stat-label">Marge (vente − achat)</div><div class="stat-value" id="stat-margin">—</div></div>
-  </div>
+<div class="stat-strip">
+  <div class="stat-card lead"><div class="stat-label">Chiffre d'affaires</div><div class="stat-value" id="stat-ca">—</div></div>
+  <div class="stat-card"><div class="stat-label">Ventes</div><div class="stat-value" id="stat-nb">—</div></div>
+  <div class="stat-card"><div class="stat-label">Panier moyen</div><div class="stat-value" id="stat-avg">—</div></div>
+  <div class="stat-card"><div class="stat-label">Marge (vente − achat)</div><div class="stat-value" id="stat-margin">—</div></div>
 </div>
+
+<section class="chart-grid" aria-label="Graphiques">
+  <div class="card-soft p-3 chart-card wide">
+    <h2 id="ch-day-t">Ventes par jour</h2>
+    <div class="chart-box" id="ch-day"></div>
+    <details class="chart-data"><summary>Voir les données</summary><table class="table-clean"><thead><tr><th>Jour</th><th class="text-end">Ventes</th><th class="text-end">Total</th></tr></thead><tbody id="ch-day-tbl"></tbody></table></details>
+  </div>
+  <div class="card-soft p-3 chart-card">
+    <h2 id="ch-cat-t">Part par catégorie</h2>
+    <div class="chart-box" id="ch-cat"></div>
+  </div>
+  <div class="card-soft p-3 chart-card">
+    <h2 id="ch-pay-t">Moyens de paiement</h2>
+    <div class="chart-box" id="ch-pay"></div>
+  </div>
+  <div class="card-soft p-3 chart-card">
+    <h2 id="ch-prod-t">Produits les plus vendus</h2>
+    <div class="chart-box" id="ch-prod"></div>
+  </div>
+  <div class="card-soft p-3 chart-card">
+    <h2 id="ch-hour-t">Heures de pointe</h2>
+    <div class="chart-box" id="ch-hour"></div>
+    <details class="chart-data"><summary>Voir les données</summary><table class="table-clean"><thead><tr><th>Heure</th><th class="text-end">Ventes</th><th class="text-end">Total</th></tr></thead><tbody id="ch-hour-tbl"></tbody></table></details>
+  </div>
+</section>
 
 <div class="row g-3">
   <div class="col-lg-6">
     <div class="card-soft p-3">
-      <h3 class="h6 mb-3">Par catégorie</h3>
-      <table class="table-clean"><thead><tr><th>Catégorie</th><th class="text-end">Total</th><th class="text-end">Marge</th></tr></thead><tbody id="by-category"></tbody></table>
+      <h2>Par catégorie</h2>
+      <div style="overflow-x:auto;"><table class="table-clean"><thead><tr><th>Catégorie</th><th class="text-end">Total</th><th class="text-end">Marge</th></tr></thead><tbody id="by-category"></tbody></table></div>
     </div>
   </div>
   <div class="col-lg-6">
     <div class="card-soft p-3">
-      <h3 class="h6 mb-3">Par moyen de paiement</h3>
-      <table class="table-clean"><thead><tr><th>Paiement</th><th class="text-end">Total</th></tr></thead><tbody id="by-payment"></tbody></table>
+      <h2>Par moyen de paiement</h2>
+      <div style="overflow-x:auto;"><table class="table-clean"><thead><tr><th>Paiement</th><th class="text-end">Total</th></tr></thead><tbody id="by-payment"></tbody></table></div>
     </div>
   </div>
   <div class="col-12">
     <div class="card-soft p-3">
-      <h3 class="h6 mb-3">Produits les plus vendus</h3>
-      <table class="table-clean"><thead><tr><th>Produit</th><th class="text-end">Quantité</th><th class="text-end">Total</th><th class="text-end">Coût d'achat</th><th class="text-end">Marge</th></tr></thead><tbody id="by-product"></tbody></table>
+      <h2>Produits les plus vendus</h2>
+      <div style="overflow-x:auto;"><table class="table-clean"><thead><tr><th>Produit</th><th class="text-end">Quantité</th><th class="text-end">Total</th><th class="text-end">Coût d'achat</th><th class="text-end">Marge</th></tr></thead><tbody id="by-product"></tbody></table></div>
     </div>
   </div>
   <div class="col-12">
     <div class="card-soft p-3">
-      <h3 class="h6 mb-3">🧾 Ingrédients utilisés <span class="text-muted small fw-normal">(cumul sur la période, calculé depuis les recettes détaillées des produits)</span></h3>
-      <table class="table-clean"><thead><tr><th>Ingrédient</th><th class="text-end">Quantité totale</th><th class="text-end">Coût total</th></tr></thead><tbody id="by-ingredient"></tbody></table>
+      <h2>Ingrédients utilisés <span class="fw-normal" style="font-family:var(--font-ui);font-size:.92rem;color:var(--muted);">cumul sur la période, d'après les recettes détaillées</span></h2>
+      <div style="overflow-x:auto;"><table class="table-clean"><thead><tr><th>Ingrédient</th><th class="text-end">Quantité totale</th><th class="text-end">Coût total</th></tr></thead><tbody id="by-ingredient"></tbody></table></div>
       <p class="text-muted small mb-0 mt-2" id="by-ingredient-empty" style="display:none;">
         Aucun produit vendu sur cette période n'a de recette détaillée. Ajoutez le détail des
         ingrédients dans la fiche produit (option avancée) pour voir apparaître ce tableau.

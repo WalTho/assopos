@@ -91,7 +91,7 @@ def inject_globals():
     s = get_settings()
     return {
         "asso_name": s.get("asso_name", "Association"),
-        "theme": s.get("theme", "light") if s.get("theme") in ("light", "dark") else "light",
+        "theme": ("ink" if s.get("theme") == "dark" else s.get("theme", "auto")) if s.get("theme") in ("light", "dark", "ink", "graphite", "auto") else "auto",
         "auth_enabled": bool(s.get("admin_password_hash")),
         "session_role": session.get("role"),
     }
@@ -275,6 +275,11 @@ def api_kitchen_stream():
 
 
 # --------------------------------------------------------------- pages ----
+@app.route("/favicon.ico")
+def favicon():
+    return "", 204  # l'icône est intégrée dans les pages (data: URI)
+
+
 @app.route("/")
 @login_required()
 def pos_screen():
@@ -619,7 +624,7 @@ def api_sale_cancel(sale_id):
 
     for item in sale.items:
         if item.product_id:
-            product = Product.query.get(item.product_id)
+            product = db.session.get(Product, item.product_id)
             if product and product.stock_enabled:
                 product.stock_qty += item.qty
 
@@ -662,7 +667,7 @@ def _build_sale_from_payload(data, status):
     db.session.flush()
 
     for it in items_payload:
-        product = Product.query.get(it["product_id"]) if it.get("product_id") else None
+        product = db.session.get(Product, it["product_id"]) if it.get("product_id") else None
         qty = _item_qty(it)
         price = _number(it["price"], "Le prix") if "price" in it else (product.price if product else 0)
         name = it.get("name") or (product.name if product else "Article")
@@ -760,7 +765,7 @@ def api_sale_update(sale_id):
 
     total = 0.0
     for it in items_payload:
-        product = Product.query.get(it["product_id"]) if it.get("product_id") else None
+        product = db.session.get(Product, it["product_id"]) if it.get("product_id") else None
         qty = _item_qty(it)
         price = _number(it["price"], "Le prix") if "price" in it else (product.price if product else 0)
         name = it.get("name") or (product.name if product else "Article")
@@ -793,7 +798,7 @@ def api_sale_complete(sale_id):
 
     for item in sale.items:
         if item.product_id:
-            product = Product.query.get(item.product_id)
+            product = db.session.get(Product, item.product_id)
             if product and product.stock_enabled:
                 if product.stock_qty < item.qty:
                     return jsonify({"error": f"Stock insuffisant pour « {product.name} »."}), 400
@@ -905,7 +910,7 @@ def api_kitchen_orders():
         kitchen_items = []
         for item in s.items:
             if item.product_id:
-                product = Product.query.get(item.product_id)
+                product = db.session.get(Product, item.product_id)
                 if product and product.category_id in cat_ids:
                     kitchen_items.append(item.to_dict())
         if kitchen_items:
@@ -983,13 +988,13 @@ def api_kitchen_item_serve(item_id):
     item.served_at = datetime.utcnow() if served else None
     db.session.flush()
 
-    sale = Sale.query.get(item.sale_id)
+    sale = db.session.get(Sale, item.sale_id)
     if sale and sale.status in ("completed", "parked"):
         cat_ids = _kitchen_category_ids()
         kitchen_items = []
         for it in sale.items:
             if it.product_id:
-                product = Product.query.get(it.product_id)
+                product = db.session.get(Product, it.product_id)
                 if product and product.category_id in cat_ids:
                     kitchen_items.append(it)
         if kitchen_items and all(it.served for it in kitchen_items):
@@ -1037,7 +1042,7 @@ def api_kitchen_history():
         kitchen_items = []
         for item in s.items:
             if item.product_id:
-                product = Product.query.get(item.product_id)
+                product = db.session.get(Product, item.product_id)
                 if product and product.category_id in cat_ids:
                     kitchen_items.append(item.to_dict())
         if not kitchen_items:
@@ -1094,6 +1099,9 @@ def api_reports_summary():
     by_product = {}
     by_payment = {}
     by_day = {}
+    by_day_count = {}
+    by_hour = {}
+    by_hour_total = {}
     by_ingredient = {}
     total_cost = 0.0
     cost_known = False
@@ -1102,6 +1110,10 @@ def api_reports_summary():
         by_payment[s.payment_method] = by_payment.get(s.payment_method, 0) + s.total
         day_key = utc_to_local(s.completed_at or s.created_at).strftime("%Y-%m-%d")
         by_day[day_key] = by_day.get(day_key, 0) + s.total
+        by_day_count[day_key] = by_day_count.get(day_key, 0) + 1
+        hr = utc_to_local(s.completed_at or s.created_at).hour
+        by_hour[hr] = by_hour.get(hr, 0) + 1
+        by_hour_total[hr] = by_hour_total.get(hr, 0) + s.total
         # Facteur de réduction appliqué au niveau du ticket, reporté proportionnellement
         # sur chaque article pour que les ventilations correspondent au CA encaissé.
         discount_factor = 1 - ((s.discount_percent or 0) / 100)
@@ -1119,7 +1131,7 @@ def api_reports_summary():
                 cost_known = True
 
             cat_name = "Sans catégorie"
-            prod = Product.query.get(item.product_id) if item.product_id else None
+            prod = db.session.get(Product, item.product_id) if item.product_id else None
             if prod and prod.category:
                 cat_name = prod.category.name
             by_category.setdefault(cat_name, {"total": 0.0, "cost": 0.0, "has_cost": False})
@@ -1163,6 +1175,8 @@ def api_reports_summary():
         ],
         "by_payment": [{"name": k, "total": round(v, 2)} for k, v in by_payment.items()],
         "by_day": [{"date": k, "total": round(v, 2)} for k, v in sorted(by_day.items())],
+        "by_day_count": by_day_count,
+        "by_hour": [{"hour": h, "count": by_hour[h], "total": round(by_hour_total[h], 2)} for h in sorted(by_hour)],
         "by_ingredient": [
             {
                 "name": v["name"], "unit": v["unit"],
@@ -1244,7 +1258,7 @@ def api_settings_update():
     for k, v in data.items():
         if k not in DEFAULT_SETTINGS or k in ("admin_password_hash", "staff_password_hash"):
             continue
-        row = Setting.query.get(k)
+        row = db.session.get(Setting, k)
         if row:
             row.value = str(v)
         else:
@@ -1257,7 +1271,7 @@ MIN_PASSWORD_LEN = 4
 
 
 def _set_setting(key, value):
-    row = Setting.query.get(key)
+    row = db.session.get(Setting, key)
     if row:
         row.value = value
     else:

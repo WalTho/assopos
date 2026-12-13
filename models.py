@@ -211,7 +211,7 @@ DEFAULT_SETTINGS = {
     "kitchen_category_ids": "",  # ids de catégories séparés par des virgules, ex: "2,5"
     "auto_backup_minutes": "30",  # 0 = désactivé
     "volunteer_names": "",  # un nom par ligne, pour le sélecteur "qui encaisse"
-    "theme": "light",  # light ou dark
+    "theme": "auto",  # auto (préférence du système), light, ink ou graphite
     "fullscreen_button_enabled": "1",  # afficher le bouton plein écran (caisse + cuisine)
     "admin_password_hash": "",  # vide = authentification désactivée (accès libre)
     "staff_password_hash": "",  # vide = seul le mot de passe admin fonctionne

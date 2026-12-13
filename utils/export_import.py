@@ -8,6 +8,15 @@ from models import Category, Product, ProductIngredient, Client, Sale, SaleItem,
 SECRET_SETTINGS = {"admin_password_hash", "staff_password_hash", "smtp_password"}
 
 
+def _parse_dt(v):
+    """ISO 8601 -> datetime UTC naïf (les dates sont stockées en UTC ; un suffixe Z ou +hh:mm est toléré)."""
+    d = datetime.fromisoformat(v.replace("Z", "+00:00"))
+    if d.tzinfo is not None:
+        from datetime import timezone
+        d = d.astimezone(timezone.utc).replace(tzinfo=None)
+    return d
+
+
 def _iso(v):
     if isinstance(v, (datetime, date)):
         return v.isoformat()
@@ -127,6 +136,8 @@ def import_all_data(data, mode="replace"):
         obj = Client(name=cl["name"], email=cl.get("email"),
                      phone=cl.get("phone"), notes=cl.get("notes"),
                      category=cl.get("category", "client") or "client")
+        if cl.get("created_at"):
+            obj.created_at = _parse_dt(cl["created_at"])
         db.session.add(obj)
         db.session.flush()
         client_map[cl["id"]] = obj.id
@@ -146,15 +157,15 @@ def import_all_data(data, mode="replace"):
             cashier_name=s.get("cashier_name"),
         )
         if s.get("created_at"):
-            sale.created_at = datetime.fromisoformat(s["created_at"])
+            sale.created_at = _parse_dt(s["created_at"])
         if s.get("completed_at"):
-            sale.completed_at = datetime.fromisoformat(s["completed_at"])
+            sale.completed_at = _parse_dt(s["completed_at"])
         if s.get("cancelled_at"):
-            sale.cancelled_at = datetime.fromisoformat(s["cancelled_at"])
+            sale.cancelled_at = _parse_dt(s["cancelled_at"])
         if s.get("kitchen_ready_at"):
-            sale.kitchen_ready_at = datetime.fromisoformat(s["kitchen_ready_at"])
+            sale.kitchen_ready_at = _parse_dt(s["kitchen_ready_at"])
         if s.get("kitchen_served_at"):
-            sale.kitchen_served_at = datetime.fromisoformat(s["kitchen_served_at"])
+            sale.kitchen_served_at = _parse_dt(s["kitchen_served_at"])
         db.session.add(sale)
         db.session.flush()
         for i in s.get("items", []):
@@ -169,13 +180,13 @@ def import_all_data(data, mode="replace"):
                 served=i.get("served", False),
             )
             if i.get("served_at"):
-                new_item.served_at = datetime.fromisoformat(i["served_at"])
+                new_item.served_at = _parse_dt(i["served_at"])
             db.session.add(new_item)
 
     for st in data.get("settings", []):
         if st["key"] in SECRET_SETTINGS:
             continue
-        row = Setting.query.get(st["key"])
+        row = db.session.get(Setting, st["key"])
         if row:
             row.value = st.get("value")
         else:

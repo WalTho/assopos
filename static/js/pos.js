@@ -26,9 +26,10 @@ async function init() {
   renderClientSelect(clients);
 
   document.getElementById("product-search").addEventListener("input", renderProductGrid);
-  document.getElementById("cart-fab").addEventListener("click", () => {
-    document.querySelector(".receipt-panel").scrollIntoView({ behavior: "smooth", block: "start" });
-  });
+  document.getElementById("cart-fab").addEventListener("click", () => setCartSheet(true));
+  document.getElementById("btn-close-sheet").addEventListener("click", () => setCartSheet(false));
+  document.getElementById("cart-backdrop").addEventListener("click", () => setCartSheet(false));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("cart-open")) setCartSheet(false); });
   document.getElementById("btn-clear-cart").addEventListener("click", async () => {
     if (CART.length === 0) return;
     if (!await confirmDialog({ title: "Vider le ticket", message: "Vider le ticket en cours ?", confirmLabel: "Vider", danger: true })) return;
@@ -69,8 +70,18 @@ async function init() {
     await loadSaleForEditing(parseInt(editId));
   } else {
     document.getElementById("edit-mode-banner").style.display = "none";
-    document.getElementById("btn-park").textContent = "Mettre en attente";
+    setParkLabel(false);
   }
+}
+
+// Tiroir "ticket en cours" (petits écrans) : ouvert/fermé
+function setCartSheet(open) {
+  document.body.classList.toggle("cart-open", open);
+}
+function setParkLabel(editing) {
+  document.getElementById("btn-park").innerHTML = editing
+    ? ic("save") + "Enregistrer les modifications"
+    : ic("clock") + "Mettre en attente";
 }
 
 /* ------------------------------------------------------- édition d'un ticket */
@@ -101,7 +112,7 @@ async function loadSaleForEditing(saleId) {
 
   document.getElementById("edit-mode-banner").style.display = "flex";
   document.getElementById("edit-mode-sale-id").textContent = sale.id;
-  document.getElementById("btn-park").textContent = "Enregistrer les modifications";
+  setParkLabel(true);
 }
 
 function renderCategoryPills() {
@@ -133,8 +144,8 @@ function renderProductGrid() {
 
   if (list.length === 0) {
     grid.innerHTML = (search || ACTIVE_CATEGORY !== null)
-      ? `<div class="empty-state" style="grid-column:1/-1;">Aucun produit ne correspond à votre recherche.</div>`
-      : `<div class="empty-state" style="grid-column:1/-1;">Aucun produit actif pour l'instant.<small>Ajoutez-en dans l'onglet « Produits ».</small></div>`;
+      ? emptyState("search", "Aucun produit trouvé", "Essayez un autre mot, ou choisissez « Tout ».")
+      : emptyState("box", "Aucun produit actif pour l'instant", "Ajoutez-en dans l'onglet « Produits ».");
     return;
   }
 
@@ -142,18 +153,35 @@ function renderProductGrid() {
     const outOfStock = p.stock_enabled && p.stock_qty <= 0;
     const tile = document.createElement("button");
     tile.className = "product-tile" + (outOfStock ? " out-of-stock" : "") + (p.image_url ? " has-image" : "") + (p.is_free_price ? " free-price" : "");
-    tile.style.setProperty("--tile-color", p.category_color || "#ff5a36");
+    tile.style.setProperty("--tile-color", p.category_color || "#eba800");
     tile.disabled = outOfStock;
+    tile.dataset.pid = p.id;
     tile.innerHTML = `
       ${p.image_url ? `<img class="tile-image" src="${escapeHtml(p.image_url)}" alt="" loading="lazy">` : ""}
       <div class="tname">${escapeHtml(p.name)}</div>
       <div>
-        <div class="tprice">${p.is_free_price ? "💶 Prix libre" : formatMoney(p.price, SETTINGS.currency_symbol)}</div>
-        ${p.is_event_ticket && p.event_date ? `<div class="tstock">📅 ${escapeHtml(formatEventDate(p.event_date))}</div>` : ""}
-        ${p.stock_enabled ? `<div class="tstock">${outOfStock ? "Rupture" : p.stock_qty + " en stock"}</div>` : ""}
-      </div>`;
+        <div class="tprice">${p.is_free_price ? ic("pencil", "ic-sm") + "Prix libre" : formatMoney(p.price, SETTINGS.currency_symbol)}</div>
+        ${p.is_event_ticket && p.event_date ? `<div class="tstock">${ic("cal", "ic-sm")}${escapeHtml(formatEventDate(p.event_date))}</div>` : ""}
+        ${p.stock_enabled ? `<div class="tstock">${outOfStock ? "Rupture de stock" : p.stock_qty + " en stock"}</div>` : ""}
+      </div>
+      <span class="tqty" aria-hidden="true"></span>`;
     tile.onclick = () => addToCart(p);
     grid.appendChild(tile);
+  });
+  updateTileBadges();
+}
+
+// Pastille "quantité dans le ticket" sur chaque produit
+function updateTileBadges() {
+  const qty = {};
+  CART.forEach(i => { qty[i.product_id] = (qty[i.product_id] || 0) + i.qty; });
+  document.querySelectorAll("#product-grid .product-tile").forEach(t => {
+    const n = qty[t.dataset.pid] || 0;
+    const badge = t.querySelector(".tqty");
+    const was = badge.textContent;
+    t.classList.toggle("in-cart", n > 0);
+    badge.textContent = n > 0 ? n : "";
+    if (n > 0 && String(n) !== was) { badge.style.animation = "none"; void badge.offsetWidth; badge.style.animation = ""; }
   });
 }
 
@@ -237,11 +265,17 @@ function renderCart() {
   document.getElementById("btn-park").disabled = CART.length === 0;
   const fab = document.getElementById("cart-fab");
   fab.style.display = CART.length === 0 ? "none" : "";
-  document.getElementById("cart-fab-count").textContent = CART.reduce((n, i) => n + i.qty, 0);
+  const nbArticles = CART.reduce((n, i) => n + i.qty, 0);
+  document.getElementById("cart-fab-count").textContent = nbArticles;
+  const cc = document.getElementById("cart-count");
+  cc.textContent = nbArticles; cc.classList.toggle("on", nbArticles > 0);
+  document.getElementById("pos-layout").classList.toggle("has-cart", CART.length > 0);
+  if (CART.length === 0) setCartSheet(false);
+  updateTileBadges();
   document.getElementById("cart-fab-total").textContent = formatMoney(total, SETTINGS.currency_symbol);
 
   if (CART.length === 0) {
-    wrap.innerHTML = `<div class="receipt-empty" id="cart-empty">🧾<br>Le panier est vide.<br>Touchez un produit pour l'ajouter.</div>`;
+    wrap.innerHTML = `<div class="receipt-empty" id="cart-empty">${ic("receipt")}<strong>Le ticket est vide</strong>Touchez un produit pour l'ajouter.</div>`;
     return;
   }
 
@@ -251,19 +285,17 @@ function renderCart() {
     line.className = "receipt-line receipt-line-full";
     line.innerHTML = `
       <div class="receipt-line-top">
-        <div>
-          <div class="rl-name">${escapeHtml(item.name)}</div>
-          <div class="rl-sub">${formatMoney(item.price, SETTINGS.currency_symbol)} l'unité</div>
-        </div>
-        <div class="qty-stepper">
-          <button type="button" data-delta="-1" aria-label="Retirer un ${escapeHtml(item.name)}">−</button>
-          <span class="mono">${item.qty}</span>
-          <button type="button" data-delta="1" aria-label="Ajouter un ${escapeHtml(item.name)}">+</button>
-        </div>
+        <div class="rl-name">${escapeHtml(item.name)}</div>
         <div class="price">${formatMoney(item.price * item.qty, SETTINGS.currency_symbol)}</div>
+        <div class="rl-sub">${formatMoney(item.price, SETTINGS.currency_symbol)} l'unité</div>
+        <div class="qty-stepper">
+          <button type="button" data-delta="-1" aria-label="Retirer un ${escapeHtml(item.name)}">${ic(item.qty === 1 ? "trash" : "minus")}</button>
+          <span class="mono" aria-live="polite">${item.qty}</span>
+          <button type="button" data-delta="1" aria-label="Ajouter un ${escapeHtml(item.name)}">${ic("plus")}</button>
+        </div>
       </div>
       <input type="text" class="cart-note-input" data-note-line="${item.line_id}"
-             placeholder="+ note cuisine (sans oignons…)" aria-label="Note pour ${escapeHtml(item.name)}"
+             placeholder="Ajouter une note pour la cuisine (sans oignons…)" aria-label="Note pour ${escapeHtml(item.name)}"
              value="${escapeHtml(item.note || "")}">
     `;
     line.querySelectorAll("button").forEach(btn => {
@@ -340,6 +372,7 @@ function goToConfirmStep() {
 function onPaymentMethodChange() {
   const isCash = document.getElementById("payment-method").value === "especes";
   document.getElementById("cash-section").style.display = isCash ? "block" : "none";
+  syncSeg("payment-method");
   if (isCash) renderCashQuickButtons();
   updateCashChange();
 }
@@ -453,7 +486,7 @@ function buildConfirmRecap() {
   const itemsWrap = document.getElementById("confirm-items-list");
   itemsWrap.innerHTML = CART.map(i => `
     <div class="cr-line" style="align-items:flex-start;">
-      <span>${i.qty}× ${escapeHtml(i.name)}${i.note ? `<br><span class="text-muted" style="font-size:0.78rem;">📝 ${escapeHtml(i.note)}</span>` : ""}</span>
+      <span>${i.qty}× ${escapeHtml(i.name)}${i.note ? `<span class="cr-note">${escapeHtml(i.note)}</span>` : ""}</span>
       <span>${formatMoney(i.price * i.qty, SETTINGS.currency_symbol)}</span>
     </div>
   `).join("");
@@ -512,6 +545,7 @@ async function confirmCheckout() {
       sale = await apiFetch("/api/sales/checkout", { method: "POST", body: JSON.stringify(payload) });
     }
     bootstrap.Modal.getInstance(document.getElementById("checkoutModal")).hide();
+    setCartSheet(false);
     LAST_SALE = sale;
     const tokens = getKitchenTokens(CART);
     CART = [];
@@ -552,6 +586,8 @@ async function parkCart() {
     document.getElementById("cart-client").value = "";
     renderCart();
     showToast(`Ticket n°${sale.id} mis en attente.`);
+    setCartSheet(false);
+    refreshParkedBadge();
   } catch (e) {
     showToast(e.message, "error");
   }
@@ -560,7 +596,7 @@ async function parkCart() {
 function exitEditMode() {
   EDIT_SALE_ID = null;
   document.getElementById("edit-mode-banner").style.display = "none";
-  document.getElementById("btn-park").textContent = "Mettre en attente";
+  setParkLabel(false);
   window.history.replaceState({}, "", window.location.pathname);
 }
 
@@ -644,7 +680,7 @@ function openCashierModal() {
   const current = getCashierName();
   const wrap = document.getElementById("cashier-quick-list");
   if (names.length === 0) {
-    wrap.innerHTML = `<p class="text-muted small mb-0">Aucun bénévole configuré pour l'instant — ajoutez des noms dans Paramètres, ou saisissez-en un ci-dessous.</p>`;
+    wrap.innerHTML = `<p class="text-muted mb-0">Aucun bénévole configuré pour l'instant — ajoutez des noms dans Paramètres, ou saisissez-en un ci-dessous.</p>`;
   } else {
     wrap.innerHTML = "";
     names.forEach(name => {

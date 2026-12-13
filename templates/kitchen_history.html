@@ -2,35 +2,23 @@
 {% block title %}Historique cuisine{% endblock %}
 {% block content %}
 <div class="topbar">
-  <h1>📊 Historique cuisine</h1>
-  <a href="{{ url_for('kitchen_page') }}" class="btn btn-ghost-ink btn-sm">← Retour à l'écran cuisine</a>
+  <h1>Historique cuisine</h1>
+  <a href="{{ url_for('kitchen_page') }}" class="btn btn-ghost-ink btn-sm"><svg class="ic "><use href="#i-back"/></svg>Retour à l'écran cuisine</a>
 </div>
 
-<div class="card-soft p-3 mb-4">
-  <div class="row g-2 align-items-end">
-    <div class="col-auto">
-      <label class="form-label">Date</label>
-      <input type="date" class="form-control" id="history-date">
-    </div>
-    <div class="col-auto">
-      <button class="btn btn-accent" id="btn-run">Actualiser</button>
-    </div>
+<div class="card-soft filters">
+  <div class="field">
+    <label class="form-label" for="history-date">Date</label>
+    <input type="date" class="form-control" id="history-date">
   </div>
+  <button class="btn btn-accent" id="btn-run">Actualiser</button>
 </div>
 
-<div class="row g-3 mb-4">
-  <div class="col-6 col-md-3">
-    <div class="stat-card"><div class="stat-label">Commandes servies</div><div class="stat-value" id="stat-count">—</div></div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="stat-card"><div class="stat-label">Temps moyen</div><div class="stat-value" id="stat-avg">—</div></div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="stat-card"><div class="stat-label">Plus rapide</div><div class="stat-value" id="stat-min">—</div></div>
-  </div>
-  <div class="col-6 col-md-3">
-    <div class="stat-card"><div class="stat-label">Plus long</div><div class="stat-value" id="stat-max">—</div></div>
-  </div>
+<div class="stat-strip">
+  <div class="stat-card lead"><div class="stat-label">Commandes servies</div><div class="stat-value" id="stat-count">—</div></div>
+  <div class="stat-card"><div class="stat-label">Temps moyen</div><div class="stat-value" id="stat-avg">—</div></div>
+  <div class="stat-card"><div class="stat-label">Plus rapide</div><div class="stat-value" id="stat-min">—</div></div>
+  <div class="stat-card"><div class="stat-label">Plus long</div><div class="stat-value" id="stat-max">—</div></div>
 </div>
 
 <div class="card-soft p-0">
@@ -74,7 +62,7 @@ async function loadHistory() {
 
   const tbody = document.getElementById("history-tbody");
   if (data.orders.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="text-center text-muted py-4">Aucune commande servie ce jour-là.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" class="empty-cell">${emptyState("pot", "Aucune commande servie ce jour-là", "Choisissez une autre date.", "in-table")}</td></tr>`;
     return;
   }
   tbody.innerHTML = data.orders.map(o => {

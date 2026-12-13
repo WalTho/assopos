@@ -3,12 +3,13 @@
 {% block content %}
 <div class="topbar">
   <h1>Tickets en attente</h1>
+  <div class="topbar-actions"><a class="btn btn-ghost-ink" href="{{ url_for('pos_screen') }}"><svg class="ic "><use href="#i-till"/></svg>Retour à la caisse</a></div>
 </div>
-<div id="parked-list" class="row g-3"></div>
+<div id="parked-list" class="parked-grid"></div>
 
 <!-- Modale encaissement d'un ticket en attente -->
 <div class="modal fade" id="completeModal" tabindex="-1">
-  <div class="modal-dialog">
+  <div class="modal-dialog modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title">Encaisser le ticket n°<span id="cm-sale-id"></span></h5>
@@ -16,9 +17,16 @@
       </div>
       <div class="modal-body">
         <div id="cm-step-1">
-          <div class="mb-3">
-            <label class="form-label">Moyen de paiement</label>
-            <select class="form-select" id="cm-payment-method">
+          <div class="mb-3 has-seg">
+            <label class="form-label" id="cm-pm-label">Moyen de paiement</label>
+            <div class="seg" data-seg-for="cm-payment-method" role="group" aria-labelledby="cm-pm-label">
+              <button type="button" data-value="especes"><svg class="ic "><use href="#i-coin"/></svg>Espèces</button>
+              <button type="button" data-value="carte"><svg class="ic "><use href="#i-card"/></svg>Carte</button>
+              <button type="button" data-value="cheque"><svg class="ic "><use href="#i-note"/></svg>Chèque</button>
+              <button type="button" data-value="virement"><svg class="ic "><use href="#i-out"/></svg>Virement</button>
+              <button type="button" data-value="autre"><svg class="ic "><use href="#i-more"/></svg>Autre</button>
+            </div>
+            <select class="form-select" id="cm-payment-method" tabindex="-1" aria-hidden="true">
               <option value="especes">Espèces</option>
               <option value="carte">Carte bancaire</option>
               <option value="cheque">Chèque</option>
@@ -39,7 +47,7 @@
         <div id="cm-step-2" style="display:none;">
           <p class="text-muted small mb-2">Vérifiez avant de valider — cette action est définitive.</p>
           <div class="token-reminder-box" id="cm-tokens-box" style="display:none;">
-            <div class="token-reminder-title">🎟️ Jetons à remettre au client</div>
+            <div class="token-reminder-title"><svg class="ic "><use href="#i-ticket"/></svg>Jetons à remettre au client</div>
             <div id="cm-tokens-list"></div>
           </div>
           <div class="confirm-recap">
@@ -51,9 +59,9 @@
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost-ink" data-bs-dismiss="modal" id="cm-btn-cancel">Annuler</button>
-        <button class="btn btn-ghost-ink" id="cm-btn-back" style="display:none;">← Retour</button>
-        <button class="btn btn-accent" id="cm-btn-next">Vérifier</button>
-        <button class="btn btn-accent" id="cm-btn-confirm" style="display:none;">✔ Valider l'encaissement</button>
+        <button class="btn btn-ghost-ink" id="cm-btn-back" style="display:none;"><svg class="ic "><use href="#i-back"/></svg>Retour</button>
+        <button class="btn btn-accent btn-lg" id="cm-btn-next">Vérifier</button>
+        <button class="btn btn-accent btn-lg" id="cm-btn-confirm" style="display:none;"><svg class="ic "><use href="#i-check"/></svg>Valider l'encaissement</button>
       </div>
     </div>
   </div>
@@ -86,30 +94,33 @@ async function loadParked() {
   if (PRODUCTS.length === 0) PRODUCTS = await apiFetch("/api/products");
   const sales = await apiFetch("/api/sales/parked");
   PARKED_SALES = sales;
+  refreshParkedBadge();
   const wrap = document.getElementById("parked-list");
   wrap.innerHTML = "";
   if (sales.length === 0) {
-    wrap.innerHTML = `<div class="empty-state w-100">🧾<br>Aucun ticket en attente pour le moment.<br><small>Les tickets mis en attente depuis la Caisse apparaîtront ici.</small></div>`;
+    wrap.innerHTML = emptyState("clock", "Aucun ticket en attente", "Les tickets mis en attente depuis la Caisse apparaîtront ici.");
     return;
   }
   sales.forEach(s => {
-    const col = document.createElement("div");
-    col.className = "col-md-6 col-lg-4";
-    const itemsHtml = s.items.map(i => `<div class="d-flex justify-content-between gap-3 small mb-1"><span>${i.qty}× ${escapeHtml(i.name)}${i.note ? `<br><span class="text-muted">📝 ${escapeHtml(i.note)}</span>` : ""}</span><span>${formatMoney(i.subtotal, SETTINGS.currency_symbol)}</span></div>`).join("");
+    const col = document.createElement("article");
+    col.className = "parked-ticket";
+    const itemsHtml = s.items.map(i => `<div class="pt-line"><span><span class="qty">${i.qty}×</span> ${escapeHtml(i.name)}${i.note ? `<span class="cr-note">${escapeHtml(i.note)}</span>` : ""}</span><span class="pt-amt">${formatMoney(i.subtotal, SETTINGS.currency_symbol)}</span></div>`).join("");
     col.innerHTML = `
-      <div class="card-soft p-3 h-100 d-flex flex-column">
-        <div class="d-flex justify-content-between align-items-start mb-2">
-          <strong>Ticket n°${s.id}</strong>
-          <span class="price">${formatMoney(s.total, SETTINGS.currency_symbol)}</span>
+      <div class="pt-head">
+        <span class="pt-no"><small>n°</small>${s.id}</span>
+        <span class="pt-total">${formatMoney(s.total, SETTINGS.currency_symbol)}</span>
+      </div>
+      <div class="pt-body">
+        <div class="pt-meta">
+          ${s.client_name ? `<span class="parked-client-badge">${ic("user", "ic-sm")}${escapeHtml(s.client_name)}</span>` : ""}
+          <span>${parseApiDate(s.created_at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</span>
         </div>
-        ${s.client_name ? `<div class="parked-client-badge">👤 ${escapeHtml(s.client_name)}</div>` : ""}
-        <div class="text-muted small mb-2">${parseApiDate(s.created_at).toLocaleString('fr-FR')}</div>
-        <div class="flex-fill mb-3">${itemsHtml}</div>
-        <div class="parked-actions">
-          <button class="btn btn-accent parked-pay" data-complete="${s.id}">Encaisser ${formatMoney(s.total, SETTINGS.currency_symbol)}</button>
-          <a class="btn btn-ghost-ink" href="/?edit=${s.id}">✏️ Modifier</a>
-          <button class="btn btn-ghost-ink btn-danger-soft" data-del="${s.id}">Supprimer</button>
-        </div>
+        ${itemsHtml}
+      </div>
+      <div class="parked-actions">
+        <button class="btn btn-accent parked-pay" data-complete="${s.id}">Encaisser ${formatMoney(s.total, SETTINGS.currency_symbol)}</button>
+        <a class="btn btn-ghost-ink" href="/?edit=${s.id}">${ic("pencil")}Modifier</a>
+        <button class="btn btn-ghost-ink btn-danger-soft" data-del="${s.id}">${ic("trash")}Supprimer</button>
       </div>`;
     wrap.appendChild(col);
   });
@@ -199,6 +210,7 @@ function goCmStep2() {
 function onCmPaymentChange() {
   const isCash = document.getElementById("cm-payment-method").value === "especes";
   document.getElementById("cm-cash-section").style.display = isCash ? "block" : "none";
+  syncSeg("cm-payment-method");
   if (isCash) renderCmQuickButtons();
   updateCmChange();
 }

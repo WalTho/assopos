@@ -1,68 +1,104 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="{{ theme }}">
+<html lang="fr" data-theme="light" data-mode="light">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Caisse{% endblock %} — {{ asso_name }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%231b1f3b%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%278%27 fill=%27%23ff5a36%27/%3E%3C/svg%3E">
-<meta name="theme-color" content="#1b1f3b">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M3 9a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v3.5a3.5 3.5 0 0 0 0 7V23a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-3.5a3.5 3.5 0 0 0 0-7Z%27 fill=%27%23ffc22e%27 stroke=%27%2323122f%27 stroke-width=%272%27/%3E%3Cpath d=%27M12 9v14%27 stroke=%27%2323122f%27 stroke-width=%272%27 stroke-dasharray=%272 3%27/%3E%3C/svg%3E">
+<script>
+/* Thème : choix de l'appareil (localStorage) > réglage de la caisse > préférence du système. Posé avant le premier rendu. */
+(function () {
+  var t = null, d = "{{ theme }}", M = { light: "#ffc22e", ink: "#0a110f", graphite: "#1b1a18" };
+  function n(x) { return x === "dark" ? "ink" : (M[x] ? x : null); }
+  try { t = n(localStorage.getItem("pos-theme")); } catch (e) {}
+  if (!t) t = n(d) || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "ink" : "light");
+  var h = document.documentElement;
+  h.setAttribute("data-theme", t);
+  h.setAttribute("data-mode", t === "light" ? "light" : "dark");
+  h.setAttribute("data-theme-default", d);
+  var m = document.createElement("meta"); m.name = "theme-color"; m.content = M[t]; m.id = "meta-theme-color";
+  document.head.appendChild(m);
+})();
+</script>
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 {% block extra_head %}{% endblock %}
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-till" viewBox="0 0 24 24"><rect x="3" y="9.5" width="18" height="10.5" rx="2.5"/><path d="M6.5 9.5V6.5A1.5 1.5 0 0 1 8 5h8a1.5 1.5 0 0 1 1.5 1.5v3"/><path d="M7 13.5h2M11 13.5h2M15 13.5h2M7 16.5h10"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.3 2"/></symbol>
+    <symbol id="i-pot" viewBox="0 0 24 24"><path d="M5 11h14v5.5a3.5 3.5 0 0 1-3.5 3.5h-7A3.5 3.5 0 0 1 5 16.5V11Z"/><path d="M3 11h18M9 4.2c-1.2 1.2 1.2 2.2 0 3.6M14 4.2c-1.2 1.2 1.2 2.2 0 3.6"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-2.2-1.6L13.5 21l-1.5-1.6L10.5 21l-2.3-1.6L6 21V3Z"/><path d="M9.2 8h5.6M9.2 12h5.6"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5v-9Z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><path d="M16 5.3a3.5 3.5 0 0 1 0 6.4M18 14.4c2.2.7 3.5 2.6 3.5 5.6"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 4v16h16"/><rect x="7.5" y="12" width="3" height="5" rx=".8"/><rect x="12.5" y="8" width="3" height="9" rx=".8"/><rect x="17.5" y="5" width="2.5" height="12" rx=".8"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.8 1.8M16.7 16.7l1.8 1.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.2"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10"/><path d="M15.5 8 20 12l-4.5 4M20 12H9.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4.2L16.3 4.5a2 2 0 0 1 2.8 0l.4.4a2 2 0 0 1 0 2.8L8.2 19 4 20Z"/><path d="m14.5 6.5 3 3"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15V4M7 8l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m4 8 8 5.5L20 8"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6.5 3h7L19 8.5V19a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z"/><path d="M13.5 3v5.5H19M8 13h8M8 16.5h5"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15L6 16.5Z"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 8 4.5 12.5 9 17M4.8 12.5H15a5 5 0 0 1 0 10"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m11 6-6 6 6 6M5.5 12H20"/></symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h13A2.5 2.5 0 0 1 21 8.5v1.7a2 2 0 0 0 0 3.6v1.7a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 15.5v-1.7a2 2 0 0 0 0-3.6V8.5Z"/><path d="M14.5 6.5v11" stroke-dasharray="1.6 2.2"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 4h11l3 3v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4Z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 4.5h14v11l-4.5 4.5H5v-15.5Z"/><path d="M14.5 20v-4.5H19M8.5 9h7M8.5 12.5h4"/></symbol>
+    <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.8 9.2c-.6-.8-1.6-1.2-2.8-1.2-1.7 0-3 1.7-3 4s1.3 4 3 4c1.2 0 2.2-.4 2.8-1.2M7.5 11h5M7.5 13.2h5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.8 12a8.2 8.2 0 1 0 2.5-5.9M3.5 4v4.2h4.2"/><path d="M12 8v4.3l2.8 1.7"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 3c.5 3-3.5 4.8-3.5 9a3.5 3.5 0 0 0 7 0c0-1.2-.4-2.1-1-2.8-.2 1-.8 1.6-1.5 1.8.6-2.7.2-5.6-1-8Z"/><path d="M6.5 13.5c-.7 1-1 2-1 3a6.5 6.5 0 0 0 13 0"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4L12 4Z"/><path d="M12 10v4.5M12 17.2v.1"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><rect x="2.8" y="5.5" width="18.4" height="13" rx="2.5"/><path d="M2.8 10h18.4M6.5 15h3"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+    <symbol id="i-half" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></symbol>
+    <symbol id="i-calc" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7.5h7M8.5 12h.1M12 12h.1M15.5 12h.1M8.5 16h.1M12 16h.1M15.5 16h.1"/></symbol>
+  </defs>
+</svg>
 <a class="skip-link" href="#main">Aller au contenu</a>
 <div class="app-shell">
   <aside class="sidebar">
-    <div class="brand"><span class="dot">●</span> {{ asso_name }}</div>
-    <nav>
-      <a href="{{ url_for('pos_screen') }}" class="nav-link {{ 'active' if request.endpoint=='pos_screen' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3v4M8 3v4M2 11h20"/></svg>
-        Caisse
-      </a>
-      <a href="{{ url_for('parked_page') }}" class="nav-link {{ 'active' if request.endpoint=='parked_page' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
-        En attente
-      </a>
-      <a href="{{ url_for('kitchen_page') }}" class="nav-link {{ 'active' if request.endpoint=='kitchen_page' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M5 12V7a2 2 0 0 1 2-2h3v2M14 5h3a2 2 0 0 1 2 2v5M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/></svg>
-        Cuisine
-      </a>
-      <a href="{{ url_for('sales_page') }}" class="nav-link {{ 'active' if request.endpoint=='sales_page' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
-        Ventes
-      </a>
+    <a class="brand" href="{{ url_for('pos_screen') }}" aria-label="{{ asso_name }} — accueil caisse">
+      <svg class="brand-mark" viewBox="0 0 34 28" aria-hidden="true"><path d="M3 6a3 3 0 0 1 3-3h22a3 3 0 0 1 3 3v3.6a3.4 3.4 0 0 0 0 6.8V22a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3v-5.6a3.4 3.4 0 0 0 0-6.8V6Z"/><path d="M12 6v16" class="perf"/></svg>
+      <span class="brand-name">{{ asso_name }}</span>
+    </a>
+    <nav aria-label="Navigation principale">
+      <a href="{{ url_for('pos_screen') }}" class="nav-link {{ 'active' if request.endpoint=='pos_screen' }}"><svg class="ic"><use href="#i-till"/></svg>Caisse</a>
+      <a href="{{ url_for('parked_page') }}" class="nav-link {{ 'active' if request.endpoint=='parked_page' }}"><svg class="ic"><use href="#i-clock"/></svg>En attente<span class="nav-count" data-parked-count hidden>0</span></a>
+      <a href="{{ url_for('kitchen_page') }}" class="nav-link {{ 'active' if request.endpoint in ('kitchen_page','kitchen_history_page') }}"><svg class="ic"><use href="#i-pot"/></svg>Cuisine</a>
+      <a href="{{ url_for('sales_page') }}" class="nav-link {{ 'active' if request.endpoint=='sales_page' }}"><svg class="ic"><use href="#i-receipt"/></svg>Ventes</a>
       {% if not auth_enabled or session_role == 'admin' %}
-      <a href="{{ url_for('products_page') }}" class="nav-link {{ 'active' if request.endpoint=='products_page' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7 12 3 4 7l8 4 8-4Z"/><path d="M4 7v10l8 4 8-4V7M12 11v10"/></svg>
-        Produits
-      </a>
-      <a href="{{ url_for('clients_page') }}" class="nav-link {{ 'active' if request.endpoint=='clients_page' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>
-        Clients
-      </a>
-      <a href="{{ url_for('reports_page') }}" class="nav-link {{ 'active' if request.endpoint=='reports_page' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>
-        Rapports
-      </a>
-      <a href="{{ url_for('settings_page') }}" class="nav-link {{ 'active' if request.endpoint=='settings_page' }}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.6 1Z"/></svg>
-        Paramètres
-      </a>
+      <div class="nav-sep" role="presentation"></div>
+      <a href="{{ url_for('products_page') }}" class="nav-link {{ 'active' if request.endpoint=='products_page' }}"><svg class="ic"><use href="#i-box"/></svg>Produits</a>
+      <a href="{{ url_for('clients_page') }}" class="nav-link {{ 'active' if request.endpoint=='clients_page' }}"><svg class="ic"><use href="#i-users"/></svg>Clients</a>
+      <a href="{{ url_for('reports_page') }}" class="nav-link {{ 'active' if request.endpoint=='reports_page' }}"><svg class="ic"><use href="#i-chart"/></svg>Rapports</a>
+      <a href="{{ url_for('settings_page') }}" class="nav-link {{ 'active' if request.endpoint=='settings_page' }}"><svg class="ic"><use href="#i-gear"/></svg>Paramètres</a>
       {% endif %}
     </nav>
-    {% if auth_enabled %}
-    <button type="button" class="nav-link" id="btn-lock-caisse" style="width:100%; text-align:left; border:none; cursor:pointer;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      Verrouiller
-    </button>
-    <a href="{{ url_for('logout_page') }}" class="nav-link">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
-      Déconnexion ({{ 'Admin' if session_role == 'admin' else 'Staff' }})
-    </a>
-    {% endif %}
-    <div class="sidebar-foot">Caisse associative — accès web multi-appareils</div>
+    <div class="sidebar-bottom">
+      <button type="button" class="nav-link" data-theme-toggle><svg class="ic" data-theme-icon><use href="#i-moon"/></svg><span data-theme-label>Clair</span></button>
+      {% if auth_enabled %}
+      <button type="button" class="nav-link" id="btn-lock-caisse"><svg class="ic"><use href="#i-lock"/></svg>Verrouiller</button>
+      <a href="{{ url_for('logout_page') }}" class="nav-link"><svg class="ic"><use href="#i-out"/></svg>Déconnexion <span class="role-tag">{{ 'Admin' if session_role == 'admin' else 'Staff' }}</span></a>
+      {% endif %}
+    </div>
   </aside>
 
   <main class="main-content" id="main">
@@ -70,43 +106,41 @@
   </main>
 </div>
 
-<nav class="bottom-nav">
+<nav class="bottom-nav" aria-label="Navigation principale">
   <ul>
-    <li><a href="{{ url_for('pos_screen') }}" class="{{ 'active' if request.endpoint=='pos_screen' }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3v4M8 3v4M2 11h20"/></svg>Caisse</a></li>
-    <li><a href="{{ url_for('parked_page') }}" class="{{ 'active' if request.endpoint=='parked_page' }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Attente</a></li>
-    <li><a href="{{ url_for('kitchen_page') }}" class="{{ 'active' if request.endpoint=='kitchen_page' }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M5 12V7a2 2 0 0 1 2-2h3v2M14 5h3a2 2 0 0 1 2 2v5M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/></svg>Cuisine</a></li>
-    <li><a href="{{ url_for('sales_page') }}" class="{{ 'active' if request.endpoint=='sales_page' }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>Ventes</a></li>
-    {% if not auth_enabled or session_role == 'admin' %}
-    <li><a href="{{ url_for('products_page') }}" class="{{ 'active' if request.endpoint=='products_page' }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7 12 3 4 7l8 4 8-4Z"/><path d="M4 7v10l8 4 8-4V7M12 11v10"/></svg>Produits</a></li>
-    <li><a href="{{ url_for('clients_page') }}" class="{{ 'active' if request.endpoint=='clients_page' }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>Clients</a></li>
-    <li><a href="{{ url_for('reports_page') }}" class="{{ 'active' if request.endpoint=='reports_page' }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15v3M12 10v8M17 6v12"/></svg>Rapports</a></li>
-    <li><a href="{{ url_for('settings_page') }}" class="{{ 'active' if request.endpoint=='settings_page' }}">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.6V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.6 1H21a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.6 1Z"/></svg>Réglages</a></li>
-    {% endif %}
-    {% if auth_enabled %}
-    <li><button type="button" id="btn-lock-caisse-mobile" style="background:none; border:none; width:100%; display:flex; flex-direction:column; align-items:center; gap:2px; color:rgba(255,255,255,0.6); font-size:0.65rem; padding:6px 2px;">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Verrou</button></li>
+    <li><a href="{{ url_for('pos_screen') }}" class="{{ 'active' if request.endpoint=='pos_screen' }}"><svg class="ic"><use href="#i-till"/></svg><span>Caisse</span></a></li>
+    <li><a href="{{ url_for('parked_page') }}" class="{{ 'active' if request.endpoint=='parked_page' }}"><svg class="ic"><use href="#i-clock"/></svg><span>Attente</span><span class="nav-count" data-parked-count hidden>0</span></a></li>
+    <li><a href="{{ url_for('kitchen_page') }}" class="{{ 'active' if request.endpoint in ('kitchen_page','kitchen_history_page') }}"><svg class="ic"><use href="#i-pot"/></svg><span>Cuisine</span></a></li>
+    <li><a href="{{ url_for('sales_page') }}" class="{{ 'active' if request.endpoint=='sales_page' }}"><svg class="ic"><use href="#i-receipt"/></svg><span>Ventes</span></a></li>
+    {% if True %}
+    <li><button type="button" id="btn-more" aria-haspopup="true" aria-expanded="false" aria-controls="more-sheet" class="{{ 'active' if request.endpoint in ('products_page','clients_page','reports_page','settings_page') }}"><svg class="ic"><use href="#i-more"/></svg><span>Plus</span></button></li>
     {% endif %}
   </ul>
 </nav>
+<div class="more-backdrop" id="more-backdrop" hidden></div>
+<div class="more-sheet" id="more-sheet" role="menu" hidden>
+  <button type="button" role="menuitem" data-theme-toggle><svg class="ic" data-theme-icon><use href="#i-moon"/></svg><span data-theme-label>Clair</span></button>
+  {% if not auth_enabled or session_role == 'admin' %}
+  <a role="menuitem" href="{{ url_for('products_page') }}"><svg class="ic"><use href="#i-box"/></svg>Produits</a>
+  <a role="menuitem" href="{{ url_for('clients_page') }}"><svg class="ic"><use href="#i-users"/></svg>Clients</a>
+  <a role="menuitem" href="{{ url_for('reports_page') }}"><svg class="ic"><use href="#i-chart"/></svg>Rapports</a>
+  <a role="menuitem" href="{{ url_for('settings_page') }}"><svg class="ic"><use href="#i-gear"/></svg>Paramètres</a>
+  {% endif %}
+  {% if auth_enabled %}
+  <button type="button" role="menuitem" id="btn-lock-caisse-mobile"><svg class="ic"><use href="#i-lock"/></svg>Verrouiller</button>
+  <a role="menuitem" href="{{ url_for('logout_page') }}"><svg class="ic"><use href="#i-out"/></svg>Déconnexion ({{ 'Admin' if session_role == 'admin' else 'Staff' }})</a>
+  {% endif %}
+</div>
 
 {% if auth_enabled %}
-<div id="lock-overlay" role="dialog" aria-modal="true" aria-label="Caisse verrouillée" style="display:none; position:fixed; inset:0; z-index:2000; background:var(--paper); align-items:center; justify-content:center; flex-direction:column;">
-  <div class="card-soft p-4" style="max-width:340px; width:90%;">
-    <div class="text-center mb-3">
-      <svg viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" style="width:36px;height:36px;"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-      <h5 class="mt-2 mb-0">Caisse verrouillée</h5>
-    </div>
-    <div id="lock-error" class="alert alert-danger py-2 small" style="display:none;"></div>
-    <input type="password" class="form-control form-control-lg mb-2" id="lock-password" placeholder="Mot de passe" autocomplete="off" aria-label="Mot de passe">
-    <button type="button" class="btn btn-accent w-100" id="btn-unlock">Déverrouiller</button>
+<div id="lock-overlay" role="dialog" aria-modal="true" aria-label="Caisse verrouillée" style="display:none;">
+  <div class="lock-ticket">
+    <div class="lock-icon"><svg class="ic"><use href="#i-lock"/></svg></div>
+    <h2>Caisse verrouillée</h2>
+    <p class="text-muted">Votre ticket en cours est conservé. Saisissez le mot de passe pour reprendre.</p>
+    <div id="lock-error" class="alert alert-danger" role="alert" style="display:none;"></div>
+    <input type="password" class="form-control form-control-lg mb-3" id="lock-password" placeholder="Mot de passe" autocomplete="off" aria-label="Mot de passe">
+    <button type="button" class="btn btn-accent btn-lg w-100" id="btn-unlock">Déverrouiller</button>
   </div>
 </div>
 {% endif %}
@@ -115,7 +149,7 @@
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title" id="confirm-title">Confirmer</h5>
+        <h2 class="modal-title h5" id="confirm-title">Confirmer</h2>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
       </div>
       <div class="modal-body"><p class="mb-0" id="confirm-message"></p></div>
@@ -126,8 +160,9 @@
     </div>
   </div>
 </div>
-<div id="toast-container"></div>
+<div id="toast-container" role="status" aria-live="polite"></div>
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
 <script src="{{ url_for('static', filename='js/common.js') }}"></script>
 {% if auth_enabled %}<script src="{{ url_for('static', filename='js/lock.js') }}"></script>{% endif %}
 {% block extra_scripts %}{% endblock %}
