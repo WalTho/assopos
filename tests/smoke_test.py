@@ -51,6 +51,19 @@ check("réseau : mot de passe admin de test défini", r.status_code == 200, f"->
 r = client.post("/api/system/network", json={"enabled": True})
 st = r.get_json() if r.status_code == 200 else {}
 check("réseau : activable avec mot de passe (redémarrage requis)", r.status_code == 200 and st.get("enabled") is True and st.get("listening") is False, str(st))
+st = client.get("/api/system/network").get_json()
+check("réseau : nom de l'ordinateur fourni", bool(st.get("name_url")), str(st))
+r = client.get("/api/system/network/qr.svg")
+if st.get("url"):
+    check("réseau : QR code SVG", r.status_code == 200 and b"<svg" in r.data and r.mimetype == "image/svg+xml", f"-> {r.status_code}")
+else:
+    check("réseau : QR code absent sans adresse (404)", r.status_code == 404, f"-> {r.status_code}")
+import socket  # noqa: E402
+import launcher  # noqa: E402
+with socket.socket() as busy:
+    busy.bind(("127.0.0.1", 0)); busy.listen(1)
+    taken = busy.getsockname()[1]
+    check("lanceur : saute un port déjà occupé", launcher.free_port(taken) != taken)
 os.environ.pop("POS_HOST", None)
 import app as app_module  # noqa: E402
 check("réseau : écoute 0.0.0.0 au prochain démarrage", app_module.listen_host() == "0.0.0.0")

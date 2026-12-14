@@ -189,13 +189,29 @@
         <label class="form-check-label" for="lan-toggle">Autoriser les appareils du réseau</label>
       </div>
       <div id="lan-msg" class="small text-muted"></div>
-      <div id="lan-address" class="mt-2" hidden>
-        <div class="small text-muted mb-1">Sur le téléphone ou la tablette, ouvrez cette adresse :</div>
-        <div class="d-flex gap-2 align-items-center flex-wrap">
-          <code id="lan-url" class="fs-6"></code>
-          <button type="button" class="btn btn-ghost-ink btn-sm" id="lan-copy">Copier</button>
+      <div id="lan-address" class="mt-3" hidden>
+        <div class="d-flex gap-3 flex-wrap align-items-start">
+          <div id="lan-qr-wrap" style="background:#fff;padding:8px;border-radius:12px;line-height:0;flex:none;">
+            <img id="lan-qr" alt="QR code de l'adresse de la caisse" width="148" height="148">
+          </div>
+          <div style="min-width:220px;flex:1;">
+            <div class="small mb-1" id="lan-address-hint"></div>
+            <div class="d-flex gap-2 align-items-center flex-wrap">
+              <code id="lan-url" class="fs-6"></code>
+              <button type="button" class="btn btn-ghost-ink btn-sm" id="lan-copy">Copier</button>
+            </div>
+            <div class="small text-muted mt-2">Ou par le nom de l'ordinateur : <code id="lan-name-url"></code><br>(sur Android, préférez le QR code ou l'adresse chiffrée)</div>
+          </div>
         </div>
-        <div class="small text-muted mt-2">Au premier lancement, Windows peut demander d'autoriser l'accès réseau : acceptez pour les réseaux <strong>privés</strong>.</div>
+        <details class="small mt-3">
+          <summary class="text-muted">Ça ne marche pas ?</summary>
+          <ul class="mb-0 mt-2 text-muted">
+            <li>Le téléphone doit être sur le <strong>même Wi-Fi</strong> que cet ordinateur (pas en 4G/5G, pas sur un Wi-Fi « invités »).</li>
+            <li>Au premier lancement, Windows demande d'autoriser l'accès réseau : acceptez pour les réseaux <strong>privés</strong>. Si vous avez refusé : Paramètres Windows → Pare-feu → « Autoriser une application » → AssoPOS.</li>
+            <li>Si Windows considère ce Wi-Fi comme « public », passez-le en « privé » (Paramètres Windows → Réseau).</li>
+            <li>Une autre copie d'AssoPOS est-elle ouverte ? Fermez-les toutes, puis relancez.</li>
+          </ul>
+        </details>
       </div>
       <button type="button" class="btn btn-accent mt-3" id="lan-restart" hidden>Redémarrer l'application pour appliquer</button>
     </div>
@@ -370,8 +386,17 @@ async function loadNetwork() {
   toggle.disabled = !NET.password_set;
   const needRestart = (NET.enabled && NET.password_set) !== NET.listening;
   restart.hidden = !needRestart;
-  addr.hidden = !(NET.listening && NET.url);
+  // L'adresse est affichée dès qu'un mot de passe admin existe, pour que personne n'ait à la deviner.
+  addr.hidden = !(NET.password_set && NET.url);
   document.getElementById("lan-url").textContent = NET.url || "";
+  document.getElementById("lan-name-url").textContent = NET.name_url || "";
+  const active = NET.listening && NET.url;
+  const qr = document.getElementById("lan-qr");
+  if (NET.url && qr.dataset.url !== NET.url) { qr.dataset.url = NET.url; qr.src = "/api/system/network/qr.svg?u=" + encodeURIComponent(NET.url); }
+  document.getElementById("lan-qr-wrap").style.opacity = active ? "1" : ".3";
+  document.getElementById("lan-address-hint").textContent = active
+    ? "Sur le téléphone ou la tablette : scannez le QR code, ou saisissez cette adresse."
+    : "Adresse de la caisse sur ce réseau (active après activation du réglage et redémarrage) :";
   if (!NET.password_set) {
     msg.textContent = "Définissez d'abord un mot de passe admin (section Sécurité) : sans lui, n'importe qui sur le même Wi-Fi pourrait utiliser la caisse.";
   } else if (needRestart) {

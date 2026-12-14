@@ -1302,6 +1302,7 @@ def _network_status():
         "ip": ip,
         "port": port,
         "url": f"http://{ip}:{port}" if ip else None,
+        "name_url": f"http://{socket.gethostname()}:{port}",
     }
 
 
@@ -1309,6 +1310,21 @@ def _network_status():
 @login_required("admin")
 def api_network_get():
     return jsonify(_network_status())
+
+
+@app.route("/api/system/network/qr.svg", methods=["GET"])
+@login_required("admin")
+def api_network_qr():
+    """QR code de l'adresse réseau (à scanner avec le téléphone) : noir sur blanc, seul format fiable pour les lecteurs."""
+    import segno
+    url = _network_status()["url"]
+    if not url:
+        return jsonify({"error": "Adresse réseau introuvable."}), 404
+    buf = io.BytesIO()
+    segno.make(url, error="m").save(buf, kind="svg", scale=6, border=1, dark="#000", light="#fff", xmldecl=False, svgns=True)
+    resp = Response(buf.getvalue(), mimetype="image/svg+xml")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 @app.route("/api/system/network", methods=["POST"])
