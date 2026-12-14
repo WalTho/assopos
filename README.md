@@ -96,8 +96,13 @@ l'application n'écoute que sur l'ordinateur lui-même (réglage prudent).
 
 - **Sur l'ordinateur lui-même** : ouvrez `http://localhost:5000`
 - **Depuis un autre appareil** (téléphone, tablette, autre PC) **connecté au même
-  réseau Wi-Fi** : lancez l'application en l'ouvrant au réseau local, puis ouvrez
-  `http://ADRESSE-IP-DE-L-ORDINATEUR:5000`
+  réseau Wi-Fi** : dans **Paramètres → Téléphones et tablettes**, activez
+  « Autoriser les appareils du réseau » (un mot de passe admin est exigé, section Sécurité),
+  cliquez sur « Redémarrer l'application », puis ouvrez sur l'appareil l'adresse affichée
+  (de la forme `http://192.168.x.x:5000`). Au premier lancement, Windows peut demander
+  d'autoriser l'accès réseau : acceptez pour les réseaux **privés**. Désactivé par défaut.
+
+Pour forcer l'ouverture au réseau sans passer par les Paramètres (développeurs) :
 
 ```bash
 POS_HOST=0.0.0.0 python app.py            # Windows (PowerShell) : $env:POS_HOST="0.0.0.0"; python app.py

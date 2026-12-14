@@ -215,4 +215,5 @@ DEFAULT_SETTINGS = {
     "fullscreen_button_enabled": "1",  # afficher le bouton plein écran (caisse + cuisine)
     "admin_password_hash": "",  # vide = authentification désactivée (accès libre)
     "staff_password_hash": "",  # vide = seul le mot de passe admin fonctionne
+    "lan_access": "0",  # 1 = écoute sur le réseau local (téléphones/tablettes) au prochain démarrage ; exige un mot de passe admin
 }

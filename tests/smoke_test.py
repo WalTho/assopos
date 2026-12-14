@@ -37,5 +37,26 @@ check("données de démonstration présentes", sale_id is not None)
 if sale_id:
     r = client.get(f"/api/sales/{sale_id}/ticket.pdf")
     check("ticket PDF", r.status_code == 200 and r.data[:4] == b"%PDF", f"-> {r.status_code}")
+
+# --- Accès réseau (téléphones/tablettes) : jamais sans mot de passe admin ; non exporté ; non modifiable par la route générique
+r = client.get("/api/system/network")
+st = r.get_json() if r.status_code == 200 else {}
+check("réseau : état par défaut (désactivé, local)", r.status_code == 200 and st.get("enabled") is False and st.get("listening") is False and st.get("password_set") is False, str(st))
+r = client.post("/api/system/network", json={"enabled": True})
+check("réseau : refusé sans mot de passe admin", r.status_code == 400, f"-> {r.status_code}")
+client.post("/api/settings", json={"lan_access": "1"})
+check("réseau : non modifiable via /api/settings", client.get("/api/system/network").get_json().get("enabled") is False)
+r = client.post("/api/settings/passwords", json={"admin_password": "test1234", "admin_password_confirm": "test1234"})
+check("réseau : mot de passe admin de test défini", r.status_code == 200, f"-> {r.status_code} {r.get_data(as_text=True)[:80]}")
+r = client.post("/api/system/network", json={"enabled": True})
+st = r.get_json() if r.status_code == 200 else {}
+check("réseau : activable avec mot de passe (redémarrage requis)", r.status_code == 200 and st.get("enabled") is True and st.get("listening") is False, str(st))
+os.environ.pop("POS_HOST", None)
+import app as app_module  # noqa: E402
+check("réseau : écoute 0.0.0.0 au prochain démarrage", app_module.listen_host() == "0.0.0.0")
+exported = client.get("/api/export")
+check("réseau : réglage absent de l'export", b"lan_access" not in exported.data, f"-> {exported.status_code}")
+r = client.post("/api/settings/passwords", json={"remove_admin": True, "current_password": "test1234"})
+check("réseau : retirer le mot de passe referme l'accès", r.status_code == 200 and app_module.listen_host() == "127.0.0.1", f"-> {r.status_code}")
 print(f"\n{len(fails)} échec(s)")
 sys.exit(1 if fails else 0)

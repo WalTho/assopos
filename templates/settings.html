@@ -178,15 +178,26 @@
       <div id="backups-list"></div>
     </div>
 
-    <div class="card-soft p-3">
-      <h2><svg class="ic "><use href="#i-till"/></svg>Accès depuis d'autres appareils</h2>
-      <p class="text-muted small mb-0">
-        Cette application est un site web : lancez-la sur un ordinateur ou un mini-PC connecté au réseau
-        (<code>POS_HOST=0.0.0.0 python app.py</code> — par défaut l'application n'écoute que sur l'ordinateur lui-même),
-        puis ouvrez <strong>http://ADRESSE-IP-DE-CET-ORDINATEUR:5000</strong>
-        depuis n'importe quel téléphone, tablette ou ordinateur connecté au même Wi-Fi. Aucune installation
-        n'est nécessaire côté appareil client : un simple navigateur suffit.
+    <div class="card-soft p-3" id="lan-card">
+      <h2><svg class="ic "><use href="#i-till"/></svg>Téléphones et tablettes</h2>
+      <p class="text-muted small">
+        Les appareils connectés au même Wi-Fi peuvent utiliser la caisse avec leur navigateur, sans rien installer.
+        Par défaut, seul cet ordinateur y a accès.
       </p>
+      <div class="form-check form-switch mb-2">
+        <input class="form-check-input" type="checkbox" id="lan-toggle" disabled>
+        <label class="form-check-label" for="lan-toggle">Autoriser les appareils du réseau</label>
+      </div>
+      <div id="lan-msg" class="small text-muted"></div>
+      <div id="lan-address" class="mt-2" hidden>
+        <div class="small text-muted mb-1">Sur le téléphone ou la tablette, ouvrez cette adresse :</div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+          <code id="lan-url" class="fs-6"></code>
+          <button type="button" class="btn btn-ghost-ink btn-sm" id="lan-copy">Copier</button>
+        </div>
+        <div class="small text-muted mt-2">Au premier lancement, Windows peut demander d'autoriser l'accès réseau : acceptez pour les réseaux <strong>privés</strong>.</div>
+      </div>
+      <button type="button" class="btn btn-accent mt-3" id="lan-restart" hidden>Redémarrer l'application pour appliquer</button>
     </div>
   </div>
 </div>
@@ -318,6 +329,7 @@ async function submitPasswords(extra, successMsg) {
     clearPwFields();
     showToast(successMsg);
     await loadSettings();
+    loadNetwork();
     return true;
   } catch (e) { showToast(e.message, "error"); return false; }
 }
@@ -347,6 +359,53 @@ document.getElementById("btn-remove-admin").addEventListener("click", async () =
 });
 
 loadSettings();
+
+/* ------------------------------------------------ Téléphones et tablettes (accès réseau local) */
+let NET = null;
+async function loadNetwork() {
+  try { NET = await apiFetch("/api/system/network"); } catch (e) { return; }
+  const toggle = document.getElementById("lan-toggle"), msg = document.getElementById("lan-msg");
+  const addr = document.getElementById("lan-address"), restart = document.getElementById("lan-restart");
+  toggle.checked = NET.enabled && NET.password_set;
+  toggle.disabled = !NET.password_set;
+  const needRestart = (NET.enabled && NET.password_set) !== NET.listening;
+  restart.hidden = !needRestart;
+  addr.hidden = !(NET.listening && NET.url);
+  document.getElementById("lan-url").textContent = NET.url || "";
+  if (!NET.password_set) {
+    msg.textContent = "Définissez d'abord un mot de passe admin (section Sécurité) : sans lui, n'importe qui sur le même Wi-Fi pourrait utiliser la caisse.";
+  } else if (needRestart) {
+    msg.textContent = NET.enabled ? "Réglage enregistré. Redémarrez l'application pour ouvrir la caisse au réseau."
+                                  : "Réglage enregistré. Redémarrez l'application pour refermer l'accès réseau.";
+  } else if (NET.listening) {
+    msg.textContent = NET.url ? "La caisse est ouverte aux appareils du réseau. Chacun devra saisir un mot de passe."
+                              : "Ouverte au réseau, mais l'adresse de cet ordinateur est introuvable (êtes-vous connecté au Wi-Fi ?).";
+  } else {
+    msg.textContent = "Désactivé : seul cet ordinateur peut utiliser la caisse.";
+  }
+}
+document.getElementById("lan-toggle").addEventListener("change", async (e) => {
+  try {
+    await apiFetch("/api/system/network", { method: "POST", body: JSON.stringify({ enabled: e.target.checked }) });
+  } catch (err) { showToast(err.message, "error"); }
+  loadNetwork();
+});
+document.getElementById("lan-copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(NET.url); showToast("Adresse copiée."); }
+  catch (e) { showToast("Copie impossible : sélectionnez l'adresse à la main.", "error"); }
+});
+document.getElementById("lan-restart").addEventListener("click", async () => {
+  if (!await confirmDialog({ title: "Redémarrer l'application", message: "L'application s'arrête et redémarre (quelques secondes). Les tickets en attente sont conservés. Faites-le plutôt entre deux services.", confirmLabel: "Redémarrer" })) return;
+  try { await apiFetch("/api/system/restart", { method: "POST" }); } catch (e) { showToast(e.message, "error"); return; }
+  document.getElementById("lan-msg").textContent = "Redémarrage en cours…";
+  document.getElementById("lan-restart").hidden = true;
+  const t0 = Date.now();
+  const timer = setInterval(async () => {
+    if (Date.now() - t0 > 45000) { clearInterval(timer); document.getElementById("lan-msg").textContent = "Le redémarrage prend plus de temps que prévu. Relancez AssoPOS à la main si la page ne revient pas."; return; }
+    try { const r = await fetch("/api/system/network"); if (r.ok || r.status === 401) { clearInterval(timer); location.reload(); } } catch (e) { /* serveur encore arrêté */ }
+  }, 1000);
+});
+loadNetwork();
 
 document.getElementById("s-theme").addEventListener("change", async (e) => {
   const theme = e.target.value;
