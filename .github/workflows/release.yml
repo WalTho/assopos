@@ -32,8 +32,9 @@ jobs:
         run: python tests/smoke_test.py
       - name: Build executable
         run: >
-          pyinstaller --noconfirm --name AssoPOS
-          --add-data "templates;templates" --add-data "static;static"
+          pyinstaller --noconfirm --name AssoPOS --noconsole --icon assets/assopos.ico
+          --add-data "templates;templates" --add-data "static;static" --add-data "assets;assets"
+          --hidden-import pystray._win32
           --collect-submodules sqlalchemy.dialects.sqlite
           --distpath build_out/dist --workpath build_out/work
           launcher.py

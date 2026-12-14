@@ -71,6 +71,13 @@ with socket.socket() as busy:
     busy.bind(("127.0.0.1", 0)); busy.listen(1)
     taken = busy.getsockname()[1]
     check("lanceur : saute un port déjà occupé", launcher.free_port(taken) != taken)
+if sys.platform == "win32":
+    import tempfile
+    _d = tempfile.mkdtemp(prefix="pos_single_")
+    first = launcher.acquire_single_instance(_d)
+    second = launcher.acquire_single_instance(_d)
+    other = launcher.acquire_single_instance(tempfile.mkdtemp(prefix="pos_single_other_"))
+    check("lanceur : une seule copie par dossier de données", first and not second and other, f"{first}/{second}/{other}")
 os.environ.pop("POS_HOST", None)
 import app as app_module  # noqa: E402
 check("réseau : écoute 0.0.0.0 au prochain démarrage", app_module.listen_host() == "0.0.0.0")

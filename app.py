@@ -1378,9 +1378,17 @@ def api_restart():
     """Relance l'application (pour appliquer le changement d'accès réseau) : la page se recharge toute seule."""
     def _restart():
         time.sleep(0.8)  # laisse partir la réponse
-        env = dict(os.environ, POS_NO_BROWSER="1")  # la page déjà ouverte se recharge, pas besoin d'un nouvel onglet
+        # La page déjà ouverte se recharge d'elle-même (pas de nouvel onglet) ; la nouvelle copie attend la fin de celle-ci.
+        env = dict(os.environ, POS_NO_BROWSER="1", POS_WAIT_PREVIOUS="1")
         args = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable] + sys.argv
         subprocess.Popen(args, env=env, cwd=os.getcwd())
+        stop_tray = app.config.get("TRAY_STOP")  # retire l'icône de la zone de notification (sinon elle reste « fantôme »)
+        if stop_tray:
+            try:
+                stop_tray()
+                time.sleep(0.4)
+            except Exception:
+                pass
         os._exit(0)
     threading.Thread(target=_restart, daemon=True).start()
     return jsonify({"ok": True})
