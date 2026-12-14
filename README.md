@@ -52,7 +52,7 @@ Vos données restent chez vous, dans un fichier local.
 
 La [dernière version](https://github.com/WalTho/assopos/releases/latest) contient :
 
-- **`AssoPOS-…-windows.zip`** : décompressez le dossier entier, double-cliquez sur `AssoPOS.exe`. Le serveur démarre et la caisse s'ouvre dans votre navigateur (fermez la fenêtre noire pour l'arrêter). Vos données (`instance/`, `tickets/`) sont créées à côté de l'exécutable : copiez ces dossiers pour sauvegarder ou mettre à jour.
+- **`AssoPOS-…-windows.zip`** : décompressez le dossier entier, double-cliquez sur `AssoPOS.exe`. La caisse s'ouvre dans votre navigateur, sans fenêtre noire : l'application tourne en arrière-plan avec une icône près de l'horloge (clic droit → *Quitter AssoPOS* pour l'arrêter ; relancer `AssoPOS.exe` rouvre simplement la caisse). Un journal `AssoPOS.log` est écrit à côté de l'exécutable. Vos données (`instance/`, `tickets/`) sont créées à côté de l'exécutable : copiez ces dossiers pour sauvegarder ou mettre à jour.
 - **`assopos-…-source.zip`** : le code source.
 - **`SHA256SUMS.txt`** : les sommes de contrôle.
 
