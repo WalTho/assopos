@@ -21,7 +21,7 @@ from extensions import db
 from models import Category, Product, ProductIngredient, Client, Sale, SaleItem, Setting, DEFAULT_SETTINGS
 from utils.pdf_ticket import generate_ticket_pdf
 from utils.email_sender import send_ticket_email
-from utils.tz import utc_to_local, local_to_utc, local_day_range_utc, iso_utc
+from utils.tz import utc_to_local, local_to_utc, local_day_range_utc, iso_utc, local_now
 from utils.export_import import export_all_data, import_all_data
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -48,6 +48,29 @@ def _get_or_create_secret_key():
 
 
 app = Flask(__name__)
+
+
+def _asset_version():
+    """Empreinte des fichiers statiques : change dès qu'un fichier change, ce qui permet de les garder en cache."""
+    import hashlib
+    h = hashlib.sha1()
+    for folder, _dirs, files in sorted(os.walk(app.static_folder)):
+        for name in sorted(files):
+            path = os.path.join(folder, name)
+            h.update(f"{os.path.relpath(path, app.static_folder)}:{os.path.getsize(path)}:{int(os.path.getmtime(path))}".encode())
+    return h.hexdigest()[:10]
+
+
+# Les fichiers statiques sont référencés avec ?v=<empreinte> : le navigateur les garde en cache
+# (pas de re-validation à chaque page), et les récupère dès qu'ils changent.
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = timedelta(days=365)
+ASSET_VERSION = _asset_version()
+
+
+@app.url_defaults
+def _version_static(endpoint, values):
+    if endpoint == "static":
+        values["v"] = ASSET_VERSION
 app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(INSTANCE_DIR, 'pos.db')}"
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 app.secret_key = os.environ.get("POS_SECRET_KEY") or _get_or_create_secret_key()
@@ -81,6 +104,29 @@ def get_settings():
     return s
 
 
+def _categories_data():
+    return [c.to_dict() for c in Category.query.order_by(Category.position, Category.name).all()]
+
+
+def _products_data(active_only=False):
+    q = Product.query
+    if active_only:
+        q = q.filter_by(active=True)
+    return [p.to_dict() for p in q.order_by(Product.name).all()]
+
+
+def _clients_data(search=""):
+    search = (search or "").strip().lower()
+    q = Client.query
+    if search:
+        q = q.filter(Client.name.ilike(f"%{search}%"))
+    return [c.to_dict() for c in q.order_by(Client.name).all()]
+
+
+def _parked_data():
+    return [s.to_dict() for s in Sale.query.filter_by(status="parked").order_by(Sale.created_at.desc()).all()]
+
+
 def ensure_settings_defaults():
     existing = {r.key for r in Setting.query.all()}
     for k, v in DEFAULT_SETTINGS.items():
@@ -97,6 +143,7 @@ def inject_globals():
         "theme": ("ink" if s.get("theme") == "dark" else s.get("theme", "auto")) if s.get("theme") in ("light", "dark", "ink", "graphite", "auto") else "auto",
         "auth_enabled": bool(s.get("admin_password_hash")),
         "session_role": session.get("role"),
+        "parked_count": Sale.query.filter_by(status="parked").count(),
     }
 
 
@@ -286,37 +333,63 @@ def favicon():
 @app.route("/")
 @login_required()
 def pos_screen():
-    return render_template("pos.html")
+    return render_template("pos.html", preload={
+        "/api/settings": _settings_data(),
+        "/api/products?active_only=1": _products_data(True),
+        "/api/categories": _categories_data(),
+        "/api/clients": _clients_data(),
+    })
 
 
 @app.route("/produits")
 @login_required("admin")
 def products_page():
-    return render_template("products.html")
+    return render_template("products.html", preload={
+        "/api/settings": _settings_data(),
+        "/api/categories": _categories_data(),
+        "/api/products": _products_data(),
+    })
 
 
 @app.route("/clients")
 @login_required("admin")
 def clients_page():
-    return render_template("clients.html")
+    return render_template("clients.html", preload={
+        "/api/settings": _settings_data(),
+        "/api/clients": _clients_data(),
+    })
 
 
 @app.route("/tickets-en-attente")
 @login_required()
 def parked_page():
-    return render_template("parked.html")
+    return render_template("parked.html", preload={
+        "/api/settings": _settings_data(),
+        "/api/products": _products_data(),
+        "/api/sales/parked": _parked_data(),
+    })
 
 
 @app.route("/ventes")
 @login_required("admin")
 def sales_page():
-    return render_template("sales.html")
+    # Même période par défaut que l'écran (7 derniers jours) : si l'heure du navigateur diffère,
+    # l'écran redemande simplement les données à l'API.
+    today = local_now().date()
+    start, end = (today - timedelta(days=6)).isoformat(), today.isoformat()
+    return render_template("sales.html", preload={
+        "/api/settings": _settings_data(),
+        f"/api/sales?start={start}&end={end}": _sales_list_data(start, end, None),
+    })
 
 
 @app.route("/cuisine")
 @login_required()
 def kitchen_page():
-    return render_template("kitchen.html")
+    return render_template("kitchen.html", preload={
+        "/api/settings": _settings_data(),
+        "/api/kitchen/orders": _kitchen_orders_data(),
+    })
 
 
 @app.route("/cuisine/historique")
@@ -328,7 +401,12 @@ def kitchen_history_page():
 @app.route("/rapports")
 @login_required("admin")
 def reports_page():
-    return render_template("reports.html")
+    today = local_now().date().isoformat()
+    return render_template("reports.html", preload={
+        "/api/settings": _settings_data(),
+        "/api/products": _products_data(),
+        f"/api/reports/summary?start={today}&end={today}": _reports_summary_data(today, today),
+    })
 
 
 @app.route("/parametres")
@@ -341,8 +419,7 @@ def settings_page():
 @app.route("/api/categories", methods=["GET"])
 @login_required()
 def api_categories_list():
-    cats = Category.query.order_by(Category.position, Category.name).all()
-    return jsonify([c.to_dict() for c in cats])
+    return jsonify(_categories_data())
 
 
 @app.route("/api/categories", methods=["POST"])
@@ -395,11 +472,7 @@ def api_categories_delete(cat_id):
 @app.route("/api/products", methods=["GET"])
 @login_required()
 def api_products_list():
-    q = Product.query
-    if request.args.get("active_only") == "1":
-        q = q.filter_by(active=True)
-    products = q.order_by(Product.name).all()
-    return jsonify([p.to_dict() for p in products])
+    return jsonify(_products_data(request.args.get("active_only") == "1"))
 
 
 def _clean_event_date(value, required=False):
@@ -532,12 +605,7 @@ def api_products_delete(prod_id):
 @app.route("/api/clients", methods=["GET"])
 @login_required()
 def api_clients_list():
-    search = request.args.get("q", "").strip().lower()
-    q = Client.query
-    if search:
-        q = q.filter(Client.name.ilike(f"%{search}%"))
-    clients = q.order_by(Client.name).all()
-    return jsonify([c.to_dict() for c in clients])
+    return jsonify(_clients_data(request.args.get("q", "")))
 
 
 @app.route("/api/clients", methods=["POST"])
@@ -595,9 +663,11 @@ def api_client_history(client_id):
 @login_required("admin")
 def api_sales_list():
     """Liste des ventes complétées ou annulées, pour l'écran Ventes (annulation)."""
-    start = request.args.get("start")
-    end = request.args.get("end")
-    status_filter = request.args.get("status")  # completed, cancelled, ou vide = les deux
+    return jsonify(_sales_list_data(request.args.get("start"), request.args.get("end"), request.args.get("status")))
+
+
+def _sales_list_data(start, end, status_filter):
+    # status_filter : completed, cancelled, ou vide = les deux
     q = Sale.query.filter(Sale.status.in_(["completed", "cancelled"]))
     if status_filter in ("completed", "cancelled"):
         q = q.filter(Sale.status == status_filter)
@@ -613,7 +683,7 @@ def api_sales_list():
         except ValueError:
             pass
     sales = q.order_by(Sale.id.desc()).limit(300).all()
-    return jsonify([s.to_dict() for s in sales])
+    return [s.to_dict() for s in sales]
 
 
 @app.route("/api/sales/<int:sale_id>/cancel", methods=["POST"])
@@ -734,8 +804,7 @@ def api_sale_park():
 @app.route("/api/sales/parked", methods=["GET"])
 @login_required()
 def api_sales_parked_list():
-    sales = Sale.query.filter_by(status="parked").order_by(Sale.created_at.desc()).all()
-    return jsonify([s.to_dict() for s in sales])
+    return jsonify(_parked_data())
 
 
 @app.route("/api/sales/<int:sale_id>", methods=["PUT"])
@@ -898,9 +967,13 @@ def api_kitchen_orders():
     article d'une catégorie sélectionnée pour la cuisine. Renvoie les commandes
     'pending' (à préparer) et 'ready' (prêtes, pas encore retirées de l'écran) —
     les commandes 'served' (retirées) ne sont plus renvoyées."""
+    return jsonify(_kitchen_orders_data())
+
+
+def _kitchen_orders_data():
     cat_ids = _kitchen_category_ids()
     if not cat_ids:
-        return jsonify([])
+        return []
 
     q = Sale.query.filter(
         Sale.status.in_(["completed", "parked"]),
@@ -920,7 +993,7 @@ def api_kitchen_orders():
             d = s.to_dict(include_items=False)
             d["items"] = kitchen_items
             orders.append(d)
-    return jsonify(orders)
+    return orders
 
 
 @app.route("/api/kitchen/orders/<int:sale_id>/ready", methods=["POST"])
@@ -1081,12 +1154,14 @@ def _report_range_utc(start, end):
 @app.route("/api/reports/summary", methods=["GET"])
 @login_required("admin")
 def api_reports_summary():
-    start = request.args.get("start")
-    end = request.args.get("end")
     try:
-        start_dt, end_dt = _report_range_utc(start, end)
+        return jsonify(_reports_summary_data(request.args.get("start"), request.args.get("end")))
     except ValueError:
         return jsonify({"error": "Dates invalides."}), 400
+
+
+def _reports_summary_data(start, end):
+    start_dt, end_dt = _report_range_utc(start, end)  # ValueError si les dates sont invalides
 
     sales = Sale.query.filter(
         Sale.status == "completed",
@@ -1154,7 +1229,7 @@ def api_reports_summary():
 
     total_margin = round(total_ca - total_cost, 2) if cost_known else None
 
-    return jsonify({
+    return {
         "total_ca": total_ca,
         "nb_ventes": nb_ventes,
         "panier_moyen": panier_moyen,
@@ -1187,7 +1262,7 @@ def api_reports_summary():
             }
             for v in sorted(by_ingredient.values(), key=lambda x: -x["cost"])
         ],
-    })
+    }
 
 
 def _csv(value):
@@ -1232,7 +1307,7 @@ def api_reports_export_csv():
 
 
 # ============================================================== API: SETTINGS
-def _settings_response():
+def _settings_data():
     s = get_settings()
     # Les hash de mots de passe ne sortent jamais de l'API, quel que soit le rôle.
     s.pop("admin_password_hash", None)
@@ -1242,7 +1317,11 @@ def _settings_response():
     # Le mot de passe SMTP reste réservé aux admins.
     if session.get("role") != "admin":
         s["smtp_password"] = ""
-    return jsonify(s)
+    return s
+
+
+def _settings_response():
+    return jsonify(_settings_data())
 
 
 @app.route("/api/settings", methods=["GET"])
