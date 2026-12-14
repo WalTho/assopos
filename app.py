@@ -3,6 +3,9 @@ import io
 import json
 import queue
 import secrets
+import socket
+import subprocess
+import sys
 import shutil
 import threading
 import time
@@ -1190,6 +1193,75 @@ def api_reports_summary():
     })
 
 
+# ============================================== RÉSEAU LOCAL (téléphones, tablettes)
+def lan_ip():
+    """Adresse de cet ordinateur sur le réseau local, ou None."""
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.connect(("10.255.255.255", 1))  # aucun paquet n'est envoyé
+            return sock.getsockname()[0]
+    except OSError:
+        return None
+
+
+def listen_host():
+    """Adresse d'écoute au démarrage : POS_HOST s'il est défini ; sinon tout le réseau local si l'option est
+    activée dans Paramètres ET qu'un mot de passe admin existe (jamais d'ouverture au réseau sans mot de passe) ;
+    sinon cet ordinateur uniquement."""
+    if os.environ.get("POS_HOST"):
+        return os.environ["POS_HOST"]
+    with app.app_context():
+        s = get_settings()
+    return "0.0.0.0" if s.get("lan_access") == "1" and s.get("admin_password_hash") else "127.0.0.1"
+
+
+def _network_status():
+    s = get_settings()
+    port = app.config.get("LISTEN_PORT") or int(os.environ.get("POS_PORT", "5000"))
+    listening = app.config.get("LISTEN_HOST", "127.0.0.1") not in ("127.0.0.1", "localhost", "::1")
+    ip = lan_ip()
+    return {
+        "enabled": s.get("lan_access") == "1",
+        "password_set": bool(s.get("admin_password_hash")),
+        "listening": listening,
+        "ip": ip,
+        "port": port,
+        "url": f"http://{ip}:{port}" if ip else None,
+    }
+
+
+@app.route("/api/system/network", methods=["GET"])
+@login_required("admin")
+def api_network_get():
+    return jsonify(_network_status())
+
+
+@app.route("/api/system/network", methods=["POST"])
+@login_required("admin")
+def api_network_set():
+    enabled = bool(_payload().get("enabled"))
+    if enabled and not get_settings().get("admin_password_hash"):
+        raise ValueError("Définissez d'abord un mot de passe admin (section Sécurité) : sans lui, "
+                         "n'importe qui sur le même Wi-Fi pourrait utiliser la caisse.")
+    _set_setting("lan_access", "1" if enabled else "0")
+    db.session.commit()
+    return jsonify(_network_status())
+
+
+@app.route("/api/system/restart", methods=["POST"])
+@login_required("admin")
+def api_restart():
+    """Relance l'application (pour appliquer le changement d'accès réseau) : la page se recharge toute seule."""
+    def _restart():
+        time.sleep(0.8)  # laisse partir la réponse
+        env = dict(os.environ, POS_NO_BROWSER="1")  # la page déjà ouverte se recharge, pas besoin d'un nouvel onglet
+        args = [sys.executable] if getattr(sys, "frozen", False) else [sys.executable] + sys.argv
+        subprocess.Popen(args, env=env, cwd=os.getcwd())
+        os._exit(0)
+    threading.Thread(target=_restart, daemon=True).start()
+    return jsonify({"ok": True})
+
+
 def _csv(value):
     value = str(value or "").replace("\r", " ").replace("\n", " ")
     if value[:1] in ("=", "+", "-", "@"):
@@ -1259,7 +1331,7 @@ def api_settings_update():
     data.pop("admin_password", None)
     data.pop("staff_password", None)
     for k, v in data.items():
-        if k not in DEFAULT_SETTINGS or k in ("admin_password_hash", "staff_password_hash"):
+        if k not in DEFAULT_SETTINGS or k in ("admin_password_hash", "staff_password_hash", "lan_access"):
             continue
         row = db.session.get(Setting, k)
         if row:
@@ -1340,6 +1412,7 @@ def api_settings_passwords():
     if remove_admin:
         _set_setting("admin_password_hash", "")
         _set_setting("staff_password_hash", "")
+        _set_setting("lan_access", "0")  # sans mot de passe, pas d'ouverture au réseau
         session.clear()
     else:
         if new_admin:
@@ -1495,10 +1568,10 @@ threading.Thread(target=_auto_backup_loop, daemon=True).start()
 
 
 if __name__ == "__main__":
-    # Par défaut l'application n'écoute que sur cet ordinateur (127.0.0.1).
-    # Pour l'ouvrir aux autres appareils du réseau local (mobile, tablette...) :
-    #   POS_HOST=0.0.0.0 python app.py        (POS_PORT pour changer le port)
+    # Par défaut l'application n'écoute que sur cet ordinateur (127.0.0.1). L'ouverture au réseau local
+    # (mobile, tablette...) se règle dans Paramètres (ou, pour forcer : POS_HOST=0.0.0.0 python app.py ; POS_PORT pour le port).
     # threaded=True est nécessaire pour que le flux temps réel de l'écran cuisine
     # (connexion longue durée) ne bloque pas les autres requêtes.
-    app.run(host=os.environ.get("POS_HOST", "127.0.0.1"),
-            port=int(os.environ.get("POS_PORT", "5000")), debug=False, threaded=True)
+    _host, _port = listen_host(), int(os.environ.get("POS_PORT", "5000"))
+    app.config["LISTEN_HOST"], app.config["LISTEN_PORT"] = _host, _port
+    app.run(host=_host, port=_port, debug=False, threaded=True)

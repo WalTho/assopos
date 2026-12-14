@@ -5,7 +5,7 @@ from extensions import db
 from models import Category, Product, ProductIngredient, Client, Sale, SaleItem, Setting
 
 
-SECRET_SETTINGS = {"admin_password_hash", "staff_password_hash", "smtp_password"}
+SECRET_SETTINGS = {"admin_password_hash", "staff_password_hash", "smtp_password", "lan_access"}  # propres à cet ordinateur : jamais exportés/importés
 
 
 def _parse_dt(v):
