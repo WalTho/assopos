@@ -5,6 +5,7 @@ Variables facultatives : POS_HOST, POS_PORT (défaut 5000), POS_DATA_DIR.
 L'ouverture au réseau local (téléphones, tablettes) se règle dans Paramètres de l'application.
 """
 import os
+import socket
 import sys
 import threading
 import webbrowser
@@ -15,9 +16,22 @@ if getattr(sys, "frozen", False):
 from app import app, lan_ip, listen_host  # noqa: E402  (après la définition de POS_DATA_DIR)
 
 
+def free_port(start):
+    """Premier port libre à partir de `start` (une autre copie de l'application peut déjà occuper le 5000)."""
+    for p in range(start, start + 20):
+        with socket.socket() as s:
+            s.settimeout(0.3)
+            if s.connect_ex(("127.0.0.1", p)) != 0:
+                return p
+    return start
+
+
 def main():
     host = listen_host()
-    port = int(os.environ.get("POS_PORT", "5000"))
+    wanted = int(os.environ.get("POS_PORT", "5000"))
+    port = free_port(wanted)
+    if port != wanted:
+        print(f"Le port {wanted} est déjà utilisé (une autre copie d'AssoPOS est peut-être ouverte) : AssoPOS utilise le port {port}.")
     app.config["LISTEN_HOST"], app.config["LISTEN_PORT"] = host, port
     url = f"http://{'localhost' if host in ('0.0.0.0', '127.0.0.1') else host}:{port}"
     print(f"AssoPOS est lancée : {url}  (fermez cette fenêtre pour arrêter)")
