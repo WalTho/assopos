@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="color-scheme" content="light dark">
 <style>
-/* Évite le flash blanc entre deux pages : la couleur de fond est connue dès le premier rendu, et les navigations restent fondues. */
+/* Évite le flash blanc entre deux pages : la couleur de fond est connue dès le premier rendu. */
 html{background:#f7f3f1}
 html[data-theme="light"]{background:#f7f3f1}
 html[data-theme="ink"]{background:#0a110f;color-scheme:dark}
 html[data-theme="graphite"]{background:#1b1a18;color-scheme:dark}
-@view-transition{navigation:auto}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.12s}
 </style>
+<!-- Chromium : pas de premier affichage tant que la page n'est pas entièrement construite (évite un écran à moitié rempli). Ignoré ailleurs. -->
+<link rel="expect" href="#page-end" blocking="render">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{% block title %}Caisse{% endblock %} — {{ asso_name }}</title>
 <link rel="stylesheet" href="{{ url_for('static', filename='fonts/fonts.css') }}">
@@ -32,6 +32,7 @@ html[data-theme="graphite"]{background:#1b1a18;color-scheme:dark}
   document.head.appendChild(m);
 })();
 </script>
+{% if preload is defined %}<script>window.__PRELOAD = {{ preload|tojson }};</script>{% endif %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 {% block extra_head %}{% endblock %}
 </head>
@@ -90,7 +91,7 @@ html[data-theme="graphite"]{background:#1b1a18;color-scheme:dark}
     </a>
     <nav aria-label="Navigation principale">
       <a href="{{ url_for('pos_screen') }}" class="nav-link {{ 'active' if request.endpoint=='pos_screen' }}"><svg class="ic"><use href="#i-till"/></svg>Caisse</a>
-      <a href="{{ url_for('parked_page') }}" class="nav-link {{ 'active' if request.endpoint=='parked_page' }}"><svg class="ic"><use href="#i-clock"/></svg>En attente<span class="nav-count" data-parked-count hidden>0</span></a>
+      <a href="{{ url_for('parked_page') }}" class="nav-link {{ 'active' if request.endpoint=='parked_page' }}"><svg class="ic"><use href="#i-clock"/></svg>En attente<span class="nav-count" data-parked-count{% if not parked_count %} hidden{% endif %}>{{ parked_count }}</span></a>
       <a href="{{ url_for('kitchen_page') }}" class="nav-link {{ 'active' if request.endpoint in ('kitchen_page','kitchen_history_page') }}"><svg class="ic"><use href="#i-pot"/></svg>Cuisine</a>
       <a href="{{ url_for('sales_page') }}" class="nav-link {{ 'active' if request.endpoint=='sales_page' }}"><svg class="ic"><use href="#i-receipt"/></svg>Ventes</a>
       {% if not auth_enabled or session_role == 'admin' %}
@@ -118,7 +119,7 @@ html[data-theme="graphite"]{background:#1b1a18;color-scheme:dark}
 <nav class="bottom-nav" aria-label="Navigation principale">
   <ul>
     <li><a href="{{ url_for('pos_screen') }}" class="{{ 'active' if request.endpoint=='pos_screen' }}"><svg class="ic"><use href="#i-till"/></svg><span>Caisse</span></a></li>
-    <li><a href="{{ url_for('parked_page') }}" class="{{ 'active' if request.endpoint=='parked_page' }}"><svg class="ic"><use href="#i-clock"/></svg><span>Attente</span><span class="nav-count" data-parked-count hidden>0</span></a></li>
+    <li><a href="{{ url_for('parked_page') }}" class="{{ 'active' if request.endpoint=='parked_page' }}"><svg class="ic"><use href="#i-clock"/></svg><span>Attente</span><span class="nav-count" data-parked-count{% if not parked_count %} hidden{% endif %}>{{ parked_count }}</span></a></li>
     <li><a href="{{ url_for('kitchen_page') }}" class="{{ 'active' if request.endpoint in ('kitchen_page','kitchen_history_page') }}"><svg class="ic"><use href="#i-pot"/></svg><span>Cuisine</span></a></li>
     <li><a href="{{ url_for('sales_page') }}" class="{{ 'active' if request.endpoint=='sales_page' }}"><svg class="ic"><use href="#i-receipt"/></svg><span>Ventes</span></a></li>
     {% if True %}
@@ -175,5 +176,6 @@ html[data-theme="graphite"]{background:#1b1a18;color-scheme:dark}
 <script src="{{ url_for('static', filename='js/common.js') }}"></script>
 {% if auth_enabled %}<script src="{{ url_for('static', filename='js/lock.js') }}"></script>{% endif %}
 {% block extra_scripts %}{% endblock %}
+<i id="page-end" hidden></i>
 </body>
 </html>

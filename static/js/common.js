@@ -1,5 +1,13 @@
 // Utilitaires communs : appels API + toasts
 async function apiFetch(url, options = {}) {
+  // Données déjà fournies par le serveur avec la page : affichage immédiat, sans aller-retour réseau.
+  // Chaque entrée ne sert qu'une fois ; les rafraîchissements suivants interrogent bien l'API.
+  const pre = window.__PRELOAD;
+  if (pre && (!options.method || options.method === "GET") && Object.prototype.hasOwnProperty.call(pre, url)) {
+    const data = pre[url];
+    delete pre[url];
+    return data;
+  }
   const opts = Object.assign({ headers: {} }, options);
   if (opts.body && !(opts.body instanceof FormData)) {
     opts.headers["Content-Type"] = "application/json";
