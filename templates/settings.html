@@ -195,6 +195,10 @@
             <img id="lan-qr" alt="QR code de l'adresse de la caisse" width="148" height="148">
           </div>
           <div style="min-width:220px;flex:1;">
+            <div id="lan-ips" class="mb-2" hidden>
+              <div class="small text-muted mb-1">Plusieurs réseaux détectés sur cet ordinateur. Choisissez celui du <strong>Wi-Fi de votre téléphone</strong> :</div>
+              <div id="lan-ips-list" class="d-flex gap-2 flex-wrap"></div>
+            </div>
             <div class="small mb-1" id="lan-address-hint"></div>
             <div class="d-flex gap-2 align-items-center flex-wrap">
               <code id="lan-url" class="fs-6"></code>
@@ -377,7 +381,8 @@ document.getElementById("btn-remove-admin").addEventListener("click", async () =
 loadSettings();
 
 /* ------------------------------------------------ Téléphones et tablettes (accès réseau local) */
-let NET = null;
+let NET = null, LAN_SEL = null;
+const lanUrl = () => (NET && LAN_SEL) ? `http://${LAN_SEL}:${NET.port}` : null;
 async function loadNetwork() {
   try { NET = await apiFetch("/api/system/network"); } catch (e) { return; }
   const toggle = document.getElementById("lan-toggle"), msg = document.getElementById("lan-msg");
@@ -387,12 +392,25 @@ async function loadNetwork() {
   const needRestart = (NET.enabled && NET.password_set) !== NET.listening;
   restart.hidden = !needRestart;
   // L'adresse est affichée dès qu'un mot de passe admin existe, pour que personne n'ait à la deviner.
-  addr.hidden = !(NET.password_set && NET.url);
-  document.getElementById("lan-url").textContent = NET.url || "";
+  const ips = NET.ips || [];
+  if (!ips.includes(LAN_SEL)) LAN_SEL = ips[0] || null;
+  const url = lanUrl();
+  addr.hidden = !(NET.password_set && url);
+  document.getElementById("lan-url").textContent = url || "";
   document.getElementById("lan-name-url").textContent = NET.name_url || "";
-  const active = NET.listening && NET.url;
+  const active = NET.listening && url;
+  const list = document.getElementById("lan-ips-list");
+  document.getElementById("lan-ips").hidden = ips.length < 2;
+  list.innerHTML = "";
+  ips.forEach(ip => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn btn-ghost-ink btn-sm"; b.textContent = ip;
+    if (ip === LAN_SEL) { b.style.borderColor = "var(--accent, #d9b779)"; b.style.fontWeight = "800"; b.setAttribute("aria-pressed", "true"); }
+    b.addEventListener("click", () => { LAN_SEL = ip; loadNetwork(); });
+    list.appendChild(b);
+  });
   const qr = document.getElementById("lan-qr");
-  if (NET.url && qr.dataset.url !== NET.url) { qr.dataset.url = NET.url; qr.src = "/api/system/network/qr.svg?u=" + encodeURIComponent(NET.url); }
+  if (url && qr.dataset.url !== url) { qr.dataset.url = url; qr.src = "/api/system/network/qr.svg?ip=" + encodeURIComponent(LAN_SEL); }
   document.getElementById("lan-qr-wrap").style.opacity = active ? "1" : ".3";
   document.getElementById("lan-address-hint").textContent = active
     ? "Sur le téléphone ou la tablette : scannez le QR code, ou saisissez cette adresse."
@@ -403,7 +421,7 @@ async function loadNetwork() {
     msg.textContent = NET.enabled ? "Réglage enregistré. Redémarrez l'application pour ouvrir la caisse au réseau."
                                   : "Réglage enregistré. Redémarrez l'application pour refermer l'accès réseau.";
   } else if (NET.listening) {
-    msg.textContent = NET.url ? "La caisse est ouverte aux appareils du réseau. Chacun devra saisir un mot de passe."
+    msg.textContent = url ? "La caisse est ouverte aux appareils du réseau. Chacun devra saisir un mot de passe."
                               : "Ouverte au réseau, mais l'adresse de cet ordinateur est introuvable (êtes-vous connecté au Wi-Fi ?).";
   } else {
     msg.textContent = "Désactivé : seul cet ordinateur peut utiliser la caisse.";
@@ -416,7 +434,7 @@ document.getElementById("lan-toggle").addEventListener("change", async (e) => {
   loadNetwork();
 });
 document.getElementById("lan-copy").addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText(NET.url); showToast("Adresse copiée."); }
+  try { await navigator.clipboard.writeText(lanUrl()); showToast("Adresse copiée."); }
   catch (e) { showToast("Copie impossible : sélectionnez l'adresse à la main.", "error"); }
 });
 document.getElementById("lan-restart").addEventListener("click", async () => {

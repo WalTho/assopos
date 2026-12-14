@@ -1269,14 +1269,41 @@ def _reports_summary_data(start, end):
 
 
 # ============================================== RÉSEAU LOCAL (téléphones, tablettes)
-def lan_ip():
-    """Adresse de cet ordinateur sur le réseau local, ou None."""
+def _is_lan_address(ip):
+    """Adresse privée utilisable depuis un autre appareil (ni boucle locale, ni adresse auto « 169.254 »)."""
+    import ipaddress
+    try:
+        a = ipaddress.ip_address(ip)
+    except ValueError:
+        return False
+    return a.version == 4 and a.is_private and not a.is_loopback and not a.is_link_local
+
+
+def lan_ips():
+    """Toutes les adresses de cet ordinateur sur un réseau local, la plus probable (celle de la sortie vers
+    Internet : Wi-Fi/Ethernet) en premier. Plusieurs sont possibles (VPN, Hyper-V, VirtualBox, Docker...)."""
+    found = []
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
             sock.connect(("10.255.255.255", 1))  # aucun paquet n'est envoyé
-            return sock.getsockname()[0]
+            found.append(sock.getsockname()[0])
     except OSError:
-        return None
+        pass
+    try:
+        found += socket.gethostbyname_ex(socket.gethostname())[2]
+    except OSError:
+        pass
+    out = []
+    for ip in found:
+        if ip not in out and _is_lan_address(ip):
+            out.append(ip)
+    return out
+
+
+def lan_ip():
+    """Adresse la plus probable de cet ordinateur sur le réseau local, ou None."""
+    ips = lan_ips()
+    return ips[0] if ips else None
 
 
 def listen_host():
@@ -1294,12 +1321,14 @@ def _network_status():
     s = get_settings()
     port = app.config.get("LISTEN_PORT") or int(os.environ.get("POS_PORT", "5000"))
     listening = app.config.get("LISTEN_HOST", "127.0.0.1") not in ("127.0.0.1", "localhost", "::1")
-    ip = lan_ip()
+    ips = lan_ips()
+    ip = ips[0] if ips else None
     return {
         "enabled": s.get("lan_access") == "1",
         "password_set": bool(s.get("admin_password_hash")),
         "listening": listening,
         "ip": ip,
+        "ips": ips,
         "port": port,
         "url": f"http://{ip}:{port}" if ip else None,
         "name_url": f"http://{socket.gethostname()}:{port}",
@@ -1317,9 +1346,13 @@ def api_network_get():
 def api_network_qr():
     """QR code de l'adresse réseau (à scanner avec le téléphone) : noir sur blanc, seul format fiable pour les lecteurs."""
     import segno
-    url = _network_status()["url"]
-    if not url:
+    st = _network_status()
+    # L'adresse demandée doit être l'une de celles de cet ordinateur (jamais un texte arbitraire).
+    ip = request.args.get("ip")
+    ip = ip if ip in st["ips"] else st["ip"]
+    if not ip:
         return jsonify({"error": "Adresse réseau introuvable."}), 404
+    url = f"http://{ip}:{st['port']}"
     buf = io.BytesIO()
     segno.make(url, error="m").save(buf, kind="svg", scale=6, border=1, dark="#000", light="#fff", xmldecl=False, svgns=True)
     resp = Response(buf.getvalue(), mimetype="image/svg+xml")

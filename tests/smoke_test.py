@@ -58,6 +58,13 @@ if st.get("url"):
     check("réseau : QR code SVG", r.status_code == 200 and b"<svg" in r.data and r.mimetype == "image/svg+xml", f"-> {r.status_code}")
 else:
     check("réseau : QR code absent sans adresse (404)", r.status_code == 404, f"-> {r.status_code}")
+check("réseau : liste d'adresses cohérente (privées, sans doublon)", st.get("ips") == list(dict.fromkeys(st.get("ips", []))) and all(i.startswith(("10.", "172.", "192.168.")) for i in st.get("ips", [])), str(st.get("ips")))
+if st.get("ips"):
+    r = client.get("/api/system/network/qr.svg?ip=" + st["ips"][-1])
+    check("réseau : QR pour l'adresse choisie", r.status_code == 200 and b"<svg" in r.data, f"-> {r.status_code}")
+    r2 = client.get("/api/system/network/qr.svg?ip=8.8.8.8")
+    r3 = client.get("/api/system/network/qr.svg")
+    check("réseau : QR refuse une adresse qui n'est pas celle de l'ordinateur", r2.status_code == 200 and r2.data == r3.data)
 import socket  # noqa: E402
 import launcher  # noqa: E402
 with socket.socket() as busy:
